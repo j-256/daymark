@@ -1,0 +1,469 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T14:04:22Z",
+  "title": "Daymark design system",
+  "extensions": {
+    "colorMeta": {
+      "green": {
+        "displayName": "Check green",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0418 157.6)",
+          "oklch(26% 0.0671 157.6)",
+          "oklch(38% 0.0855 157.6)",
+          "oklch(49% 0.0919 157.6)",
+          "oklch(61% 0.0866 157.6)",
+          "oklch(72% 0.0709 157.6)",
+          "oklch(84% 0.0443 157.6)",
+          "oklch(95% 0.0144 157.6)"
+        ]
+      },
+      "pale": {
+        "displayName": "Check background",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0103 147.4)",
+          "oklch(26% 0.0166 147.4)",
+          "oklch(38% 0.0212 147.4)",
+          "oklch(49% 0.0228 147.4)",
+          "oklch(61% 0.0214 147.4)",
+          "oklch(72% 0.0175 147.4)",
+          "oklch(84% 0.0110 147.4)",
+          "oklch(95% 0.0036 147.4)"
+        ]
+      },
+      "paper": {
+        "displayName": "Paper",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0020 134.8)",
+          "oklch(26% 0.0033 134.8)",
+          "oklch(38% 0.0042 134.8)",
+          "oklch(49% 0.0045 134.8)",
+          "oklch(61% 0.0042 134.8)",
+          "oklch(72% 0.0034 134.8)",
+          "oklch(84% 0.0022 134.8)",
+          "oklch(95% 0.0007 134.8)"
+        ]
+      },
+      "surface": {
+        "displayName": "Control surface",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.9)",
+          "oklch(26% 0.0000 89.9)",
+          "oklch(38% 0.0000 89.9)",
+          "oklch(49% 0.0000 89.9)",
+          "oklch(61% 0.0000 89.9)",
+          "oklch(72% 0.0000 89.9)",
+          "oklch(84% 0.0000 89.9)",
+          "oklch(95% 0.0000 89.9)"
+        ]
+      },
+      "ink": {
+        "displayName": "Ink",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0122 159.5)",
+          "oklch(26% 0.0196 159.5)",
+          "oklch(38% 0.0250 159.5)",
+          "oklch(49% 0.0269 159.5)",
+          "oklch(61% 0.0253 159.5)",
+          "oklch(72% 0.0207 159.5)",
+          "oklch(84% 0.0130 159.5)",
+          "oklch(95% 0.0042 159.5)"
+        ]
+      },
+      "muted": {
+        "displayName": "Secondary text",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0116 155.4)",
+          "oklch(26% 0.0187 155.4)",
+          "oklch(38% 0.0238 155.4)",
+          "oklch(49% 0.0256 155.4)",
+          "oklch(61% 0.0241 155.4)",
+          "oklch(72% 0.0197 155.4)",
+          "oklch(84% 0.0123 155.4)",
+          "oklch(95% 0.0040 155.4)"
+        ]
+      },
+      "line": {
+        "displayName": "Dividing line",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0075 142.6)",
+          "oklch(26% 0.0120 142.6)",
+          "oklch(38% 0.0153 142.6)",
+          "oklch(49% 0.0165 142.6)",
+          "oklch(61% 0.0155 142.6)",
+          "oklch(72% 0.0127 142.6)",
+          "oklch(84% 0.0079 142.6)",
+          "oklch(95% 0.0026 142.6)"
+        ]
+      },
+      "subtle": {
+        "displayName": "Quiet control",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0046 131.4)",
+          "oklch(26% 0.0074 131.4)",
+          "oklch(38% 0.0095 131.4)",
+          "oklch(49% 0.0102 131.4)",
+          "oklch(61% 0.0096 131.4)",
+          "oklch(72% 0.0078 131.4)",
+          "oklch(84% 0.0049 131.4)",
+          "oklch(95% 0.0016 131.4)"
+        ]
+      },
+      "amber": {
+        "displayName": "Attention amber",
+        "role": "feedback",
+        "tonalRamp": [
+          "oklch(15% 0.0411 79.2)",
+          "oklch(26% 0.0661 79.2)",
+          "oklch(38% 0.0842 79.2)",
+          "oklch(49% 0.0906 79.2)",
+          "oklch(61% 0.0853 79.2)",
+          "oklch(72% 0.0698 79.2)",
+          "oklch(84% 0.0437 79.2)",
+          "oklch(95% 0.0142 79.2)"
+        ]
+      },
+      "warning": {
+        "displayName": "Attention background",
+        "role": "feedback",
+        "tonalRamp": [
+          "oklch(15% 0.0218 88.8)",
+          "oklch(26% 0.0350 88.8)",
+          "oklch(38% 0.0446 88.8)",
+          "oklch(49% 0.0479 88.8)",
+          "oklch(61% 0.0451 88.8)",
+          "oklch(72% 0.0370 88.8)",
+          "oklch(84% 0.0231 88.8)",
+          "oklch(95% 0.0075 88.8)"
+        ]
+      },
+      "danger": {
+        "displayName": "Error text",
+        "role": "feedback",
+        "tonalRamp": [
+          "oklch(15% 0.0691 27.8)",
+          "oklch(26% 0.1109 27.8)",
+          "oklch(38% 0.1415 27.8)",
+          "oklch(49% 0.1521 27.8)",
+          "oklch(61% 0.1432 27.8)",
+          "oklch(72% 0.1173 27.8)",
+          "oklch(84% 0.0733 27.8)",
+          "oklch(95% 0.0238 27.8)"
+        ]
+      },
+      "green-dark": {
+        "displayName": "Check green (dark)",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0336 151.9)",
+          "oklch(26% 0.0540 151.9)",
+          "oklch(38% 0.0688 151.9)",
+          "oklch(49% 0.0740 151.9)",
+          "oklch(61% 0.0697 151.9)",
+          "oklch(72% 0.0571 151.9)",
+          "oklch(84% 0.0357 151.9)",
+          "oklch(95% 0.0116 151.9)"
+        ]
+      },
+      "pale-dark": {
+        "displayName": "Check background (dark)",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0192 152.9)",
+          "oklch(26% 0.0309 152.9)",
+          "oklch(38% 0.0394 152.9)",
+          "oklch(49% 0.0424 152.9)",
+          "oklch(61% 0.0399 152.9)",
+          "oklch(72% 0.0327 152.9)",
+          "oklch(84% 0.0204 152.9)",
+          "oklch(95% 0.0066 152.9)"
+        ]
+      },
+      "paper-dark": {
+        "displayName": "Paper (dark)",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0059 160.1)",
+          "oklch(26% 0.0094 160.1)",
+          "oklch(38% 0.0121 160.1)",
+          "oklch(49% 0.0130 160.1)",
+          "oklch(61% 0.0122 160.1)",
+          "oklch(72% 0.0100 160.1)",
+          "oklch(84% 0.0062 160.1)",
+          "oklch(95% 0.0020 160.1)"
+        ]
+      },
+      "surface-dark": {
+        "displayName": "Control surface (dark)",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0088 154.3)",
+          "oklch(26% 0.0141 154.3)",
+          "oklch(38% 0.0179 154.3)",
+          "oklch(49% 0.0193 154.3)",
+          "oklch(61% 0.0182 154.3)",
+          "oklch(72% 0.0149 154.3)",
+          "oklch(84% 0.0093 154.3)",
+          "oklch(95% 0.0030 154.3)"
+        ]
+      },
+      "ink-dark": {
+        "displayName": "Ink (dark)",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0072 139.4)",
+          "oklch(26% 0.0115 139.4)",
+          "oklch(38% 0.0147 139.4)",
+          "oklch(49% 0.0158 139.4)",
+          "oklch(61% 0.0149 139.4)",
+          "oklch(72% 0.0122 139.4)",
+          "oklch(84% 0.0076 139.4)",
+          "oklch(95% 0.0025 139.4)"
+        ]
+      },
+      "muted-dark": {
+        "displayName": "Secondary text (dark)",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0109 147.4)",
+          "oklch(26% 0.0175 147.4)",
+          "oklch(38% 0.0223 147.4)",
+          "oklch(49% 0.0240 147.4)",
+          "oklch(61% 0.0226 147.4)",
+          "oklch(72% 0.0185 147.4)",
+          "oklch(84% 0.0116 147.4)",
+          "oklch(95% 0.0038 147.4)"
+        ]
+      },
+      "line-dark": {
+        "displayName": "Dividing line (dark)",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0109 152.0)",
+          "oklch(26% 0.0176 152.0)",
+          "oklch(38% 0.0224 152.0)",
+          "oklch(49% 0.0241 152.0)",
+          "oklch(61% 0.0227 152.0)",
+          "oklch(72% 0.0186 152.0)",
+          "oklch(84% 0.0116 152.0)",
+          "oklch(95% 0.0038 152.0)"
+        ]
+      },
+      "subtle-dark": {
+        "displayName": "Quiet control (dark)",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0100 150.3)",
+          "oklch(26% 0.0160 150.3)",
+          "oklch(38% 0.0205 150.3)",
+          "oklch(49% 0.0220 150.3)",
+          "oklch(61% 0.0207 150.3)",
+          "oklch(72% 0.0170 150.3)",
+          "oklch(84% 0.0106 150.3)",
+          "oklch(95% 0.0034 150.3)"
+        ]
+      },
+      "amber-dark": {
+        "displayName": "Attention amber (dark)",
+        "role": "feedback",
+        "tonalRamp": [
+          "oklch(15% 0.0442 87.0)",
+          "oklch(26% 0.0710 87.0)",
+          "oklch(38% 0.0905 87.0)",
+          "oklch(49% 0.0973 87.0)",
+          "oklch(61% 0.0916 87.0)",
+          "oklch(72% 0.0750 87.0)",
+          "oklch(84% 0.0469 87.0)",
+          "oklch(95% 0.0152 87.0)"
+        ]
+      },
+      "warning-dark": {
+        "displayName": "Attention background (dark)",
+        "role": "feedback",
+        "tonalRamp": [
+          "oklch(15% 0.0178 86.8)",
+          "oklch(26% 0.0286 86.8)",
+          "oklch(38% 0.0365 86.8)",
+          "oklch(49% 0.0392 86.8)",
+          "oklch(61% 0.0369 86.8)",
+          "oklch(72% 0.0302 86.8)",
+          "oklch(84% 0.0189 86.8)",
+          "oklch(95% 0.0061 86.8)"
+        ]
+      },
+      "danger-dark": {
+        "displayName": "Error text (dark)",
+        "role": "feedback",
+        "tonalRamp": [
+          "oklch(15% 0.0449 24.7)",
+          "oklch(26% 0.0721 24.7)",
+          "oklch(38% 0.0919 24.7)",
+          "oklch(49% 0.0988 24.7)",
+          "oklch(61% 0.0930 24.7)",
+          "oklch(72% 0.0762 24.7)",
+          "oklch(84% 0.0476 24.7)",
+          "oklch(95% 0.0155 24.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Screen heading",
+        "purpose": "Names the current view."
+      },
+      "title": {
+        "displayName": "Section title",
+        "purpose": "Introduces a section or empty state."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default interface copy."
+      },
+      "item-name": {
+        "displayName": "Item name",
+        "purpose": "Identifies a tracker in a row."
+      },
+      "section-label": {
+        "displayName": "Category label",
+        "purpose": "Groups the Today list."
+      }
+    },
+    "shadows": [
+      {
+        "name": "Desktop frame",
+        "value": "0 16px 60px var(--shadow)",
+        "purpose": "Separates the app from the outer canvas."
+      },
+      {
+        "name": "Quick settings",
+        "value": "0 8px 30px var(--shadow)",
+        "purpose": "Defines the menu edge over the current view."
+      },
+      {
+        "name": "Dialog sheet",
+        "value": "0 -12px 60px var(--shadow)",
+        "purpose": "Separates the dialog from the dimmed page."
+      },
+      {
+        "name": "Undo message",
+        "value": "0 3px 18px var(--shadow)",
+        "purpose": "Lifts transient feedback above the view."
+      }
+    ],
+    "motion": [
+      {
+        "name": "Sync in progress",
+        "value": "spin 1.3s linear infinite",
+        "purpose": "Rotates the sync icon. Reduced motion disables rotation."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "Medium",
+        "value": "600px"
+      },
+      {
+        "name": "Wide",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Commit the action in a form.",
+      "html": "<button type=\"button\" class=\"ds-primary\">Save tracker</button>",
+      "css": ".ds-primary { min-height:44px; padding:10px 14px; border-radius:7px; font:550 14px/1.4 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; color:var(--surface); background:var(--green); border:1px solid transparent; } .ds-primary:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; } .ds-primary:disabled {opacity:.5} :host-context([data-theme=\"dark\"]) .ds-primary {color:#173321}"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A supporting action, such as adding a medication in Inventory.",
+      "html": "<button type=\"button\" class=\"ds-secondary\">Add medication</button>",
+      "css": ".ds-secondary { min-height:44px; padding:10px 14px; border-radius:7px; font:550 14px/1.4 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; color:var(--ink); background:var(--subtle); border:1px solid var(--line); } .ds-secondary:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; } .ds-secondary:disabled {opacity:.5}"
+    },
+    {
+      "name": "Text action",
+      "kind": "button",
+      "refersTo": "text-button",
+      "description": "Open a secondary task from a row or section.",
+      "html": "<button type=\"button\" class=\"ds-text\">Details</button>",
+      "css": ".ds-text {font:inherit; color:var(--green); border:0; padding:0 6px; min-height:44px; background:transparent;} .ds-text:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "A large entry area under a short label.",
+      "html": "<label class=\"ds-label\">Tracker name<input class=\"ds-input\" value=\"Water plants\"></label>",
+      "css": ".ds-label {display:grid; gap:5px; font:550 12px/1.4 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; color:var(--ink);} .ds-input {box-sizing:border-box; width:100%; min-height:44px; border:1px solid var(--line); border-radius:6px; padding:9px 10px; background:var(--paper); color:var(--ink); font:inherit; font-size:16px;} .ds-input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }"
+    },
+    {
+      "name": "Workspace indicator",
+      "kind": "chip",
+      "refersTo": "workspace-chip",
+      "description": "The top bar identifies where entries are saved.",
+      "html": "<button type=\"button\" class=\"ds-chip\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><path d=\"M10 16h.01\"></path><path d=\"M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"></path><path d=\"M21.946 12.013H2.054\"></path><path d=\"M6 16h.01\"></path></svg>On this device</button>",
+      "css": ".ds-chip {display:inline-flex; align-items:center; gap:5px; min-height:44px; font:400 11px/1.4 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; border:0; background:transparent; color:var(--green); padding:0 6px;} .ds-chip svg {width:15px; height:15px; stroke-width:1.7;} .ds-chip:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }"
+    },
+    {
+      "name": "Bottom navigation",
+      "kind": "nav",
+      "refersTo": "tabs",
+      "description": "Each destination keeps its icon and label at both widths.",
+      "html": "<nav aria-label=\"Views\" class=\"ds-tabs\"><button type=\"button\" aria-current=\"page\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><path d=\"M13 5h8\"></path><path d=\"M13 12h8\"></path><path d=\"M13 19h8\"></path><path d=\"m3 17 2 2 4-4\"></path><path d=\"m3 7 2 2 4-4\"></path></svg>Today</button><button type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><path d=\"M8 2v3\"></path><path d=\"M16 2v3\"></path><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"></rect><path d=\"M3 9h18\"></path><path d=\"M8 13h.01\"></path><path d=\"M12 13h.01\"></path><path d=\"M16 13h.01\"></path><path d=\"M8 17h.01\"></path><path d=\"M12 17h.01\"></path><path d=\"M16 17h.01\"></path></svg>Weeks</button><button type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><path d=\"M12 16v5\"></path><path d=\"M16 14.639V21\"></path><path d=\"M20 10.656V21\"></path><path d=\"m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15\"></path><path d=\"M4 18.463V21\"></path><path d=\"M8 14.656V21\"></path></svg>Patterns</button><button type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"></path><path d=\"M12 22V12\"></path><polyline points=\"3.29 7 12 12 20.71 7\"></polyline><path d=\"m7.5 4.27 9 5.15\"></path></svg>Inventory</button><button type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"></rect><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"></rect><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"></rect><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"></rect></svg>Trackers</button></nav>",
+      "css": ".ds-tabs {display:flex; background:var(--surface); border-top:1px solid var(--line);} .ds-tabs button {flex:1; display:grid; align-content:center; justify-items:center; gap:3px; min-height:56px; background:transparent; color:var(--muted); border:0; font:400 10px/1.4 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;} .ds-tabs svg {width:18px; height:18px; stroke-width:1.7;} .ds-tabs [aria-current] {background:var(--pale); color:var(--green);} .ds-tabs button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }"
+    },
+    {
+      "name": "Inventory card",
+      "kind": "card",
+      "refersTo": "stock-card",
+      "description": "A supply, its remaining quantity, and its stock actions stay together.",
+      "html": "<article class=\"ds-stock-card\" aria-label=\"Vitamin D\"><div class=\"ds-stock-heading\"><strong>Vitamin D</strong></div><p class=\"ds-stock-quantity\">12 tablets left</p><div class=\"ds-stock-actions\"><button type=\"button\" class=\"ds-secondary\" aria-label=\"Refill Vitamin D\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-lucide ds-lucide-package-plus\" aria-hidden=\"true\"><path d=\"M12 22V12\"></path><path d=\"M16 17h6\"></path><path d=\"M19 14v6\"></path><path d=\"M21 10.535V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955\"></path><path d=\"M3.29 7 12 12l8.71-5\"></path><path d=\"m7.5 4.27 8.997 5.148\"></path></svg>Refill</button><button type=\"button\" class=\"ds-text-button\" aria-label=\"Use or discard Vitamin D\">Use / discard</button><button type=\"button\" class=\"ds-text-button\" aria-label=\"History for Vitamin D\">History</button><button type=\"button\" class=\"ds-text-button\" aria-label=\"Edit Vitamin D\">Edit</button></div></article>",
+      "css": ".ds-stock-card {padding:12px; border:1px solid var(--line); border-radius:12px; color:var(--ink); background:var(--surface); font:400 14px/1.4 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;} .ds-stock-card p {margin:5px 0 9px; font-size:14.7px; font-weight:600;} .ds-stock-actions {display:flex; flex-wrap:wrap; gap:5px 12px;} .ds-stock-card button {min-height:36px; padding:0 6px; border:0; background:transparent; color:var(--green); font:inherit;} .ds-stock-card button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; } .ds-stock-card .ds-secondary {display:inline-flex; align-items:center; gap:7px; background:var(--subtle); border:1px solid var(--line); border-radius:7px; color:var(--ink); font-weight:550; padding:10px 14px;} .ds-stock-card svg {width:20px; height:20px; stroke-width:1.7;}"
+    },
+    {
+      "name": "Record marks",
+      "kind": "custom",
+      "refersTo": "status-button",
+      "description": "Unknown, confirmed, skipped, and conflicting entries each have a distinct glyph.",
+      "html": "<div class=\"ds-states\"><button type=\"button\" aria-label=\"unknown\" class=\"ds-mark ds-unknown\"><span><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/></svg></span></button><button type=\"button\" aria-label=\"confirmed\" class=\"ds-mark ds-confirmed\"><span><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m20 6-11 11-5-5\"/></svg></span></button><button type=\"button\" aria-label=\"skipped\" class=\"ds-mark ds-skipped\"><span><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/></svg></span></button><button type=\"button\" aria-label=\"conflict\" class=\"ds-mark ds-conflict\"><span><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m10.3 3.9-8.1 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z\"/><path d=\"M12 9v4m0 4h.01\"/></svg></span></button></div>",
+      "css": ".ds-states {display:flex; flex-wrap:wrap; background:var(--paper);} .ds-mark {display:grid; place-items:center; width:48px; height:48px; padding:0; border:0; background:transparent; color:var(--muted);} .ds-mark span {display:grid; place-items:center; width:32px; height:32px; border-radius:7px;} .ds-mark svg {width:17px; height:17px;} .ds-confirmed span {background:var(--pale); color:var(--green);} .ds-skipped span {background:var(--subtle);} .ds-conflict span {background:var(--warning); color:var(--amber);} .ds-mark:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Pocket Checklist",
+    "overview": "Daymark is quiet and matter-of-fact. A person checking a routine can read the item name on the left and find its mark on the right. A date, a slot name, or a short label supplies the context needed to interpret that mark.",
+    "keyCharacteristics": [
+      "One row per item or slot, with a consistent place to look for its state.",
+      "A compact visible mark inside a larger tap target.",
+      "The same symbols in Today and Weeks."
+    ],
+    "rules": [
+      {
+        "name": "The Status Mark Rule",
+        "body": "Give each recorded state its own symbol. Use color to reinforce the distinction.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do align the tracker name, its slot, and its status so the relationship survives a long name.",
+      "Do give the selected tab both a visible label and a tinted background.",
+      "Do keep the keyboard focus outline visible around the control."
+    ],
+    "donts": [
+      "Don't use an unchecked entry to imply a deliberate skip.",
+      "Don't shrink the tap target to match the visible mark."
+    ]
+  }
+}
