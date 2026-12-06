@@ -13,11 +13,13 @@ import {
 import { useState } from "react";
 import type { MoveDirection } from "../client/ordering";
 import {
+  completionsByTracker,
   dayDistance,
   due,
   type Entry,
   type ExtraEvent,
   entryKey,
+  intervalDueDay,
   localDay,
   type RecordState,
   type Slot,
@@ -54,26 +56,16 @@ export function selectionFor(records: Records, row: TrackerRow, day: string): En
     parents: record?.heads.map((op) => op.id) ?? [],
   };
 }
-function lastDone(records: Records, trackerId: string): string | null {
-  const dates: string[] = [];
-  for (const record of records.values()) {
-    if (
-      record.kind === "entry" &&
-      record.key.startsWith(`${trackerId}/`) &&
-      (record.value as Entry | null)?.state === "confirmed"
-    )
-      dates.push(record.key.split("/")[1]);
-    if (record.kind === "event" && record.value) {
-      const event = record.value as ExtraEvent;
-      if (event.trackerId === trackerId && !event.deleted) dates.push(event.day);
-    }
-  }
-  return dates.sort().at(-1) ?? null;
-}
 function ago(day: string | null): string {
   if (!day) return "No confirmed history";
   const distance = dayDistance(day, localDay());
   return distance === 0 ? "Today" : distance === 1 ? "Yesterday" : `${distance} days ago`;
+}
+
+function intervalLabel(next: string | null, today: string): string {
+  if (!next) return "Review history for due date";
+  if (next === today) return "Due today";
+  return next < today ? `Due since ${next}` : `Next due ${next}`;
 }
 
 function todayRecordDay(records: Records, row: TrackerRow, today: string): string {
@@ -118,7 +110,13 @@ export function Today({
 }: Common & { add: () => void; history: (row: TrackerRow, day: string) => void }) {
   const today = localDay();
   const pinned = rows.filter((row) => row.tracker.pinned && !row.retired);
-  const scheduled = pinned.filter((row) => due(row.tracker, today));
+  const completions = completionsByTracker(records, today);
+  const beforeToday = pinned.some((row) => row.tracker.schedule === "interval")
+    ? completionsByTracker(records, shiftDay(today, -1))
+    : undefined;
+  const scheduled = pinned.filter((row) =>
+    due(row.tracker, today, beforeToday?.get(row.trackerId)),
+  );
   const confirmed = scheduled.filter(
     (row) => statusFor(records, row, todayRecordDay(records, row, today)) === "confirmed",
   ).length;
@@ -158,10 +156,15 @@ export function Today({
           const recordDay = todayRecordDay(records, row, today);
           const state = statusFor(records, row, recordDay);
           const value = entryRecord(records, row, recordDay)?.value as Entry | null;
+          const completion = completions.get(row.trackerId);
+          const next =
+            row.tracker.schedule === "interval"
+              ? intervalDueDay(row.tracker, completion, today)
+              : null;
           const label =
             row.slot.name || row.slot.time
               ? [row.slot.name, row.slot.time].filter(Boolean).join(" / ")
-              : ago(lastDone(records, row.trackerId));
+              : ago(completion?.last ?? null);
           return (
             <div key={`${row.trackerId}/${row.slot.id}`}>
               {heading && <h2 className="section-label">{category || "Personal"}</h2>}
@@ -170,15 +173,11 @@ export function Today({
                   <span className="item-name">{row.tracker.name}</span>
                   <span className="item-meta">
                     {row.tracker.schedule === "weekly"
-                      ? [
-                          row.slot.name,
-                          row.slot.time,
-                          "This week",
-                          ago(lastDone(records, row.trackerId)),
-                        ]
+                      ? [row.slot.name, row.slot.time, "This week", ago(completion?.last ?? null)]
                           .filter(Boolean)
                           .join(" / ")
                       : label}
+                    {row.tracker.schedule === "interval" && ` / ${intervalLabel(next, today)}`}
                     {state === "confirmed" && value?.occurredAt
                       ? ` / ${new Date(value.occurredAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
                       : ""}
@@ -451,7 +450,10 @@ export function Trackers({
               <span className="item-name">{item.value.name}</span>
               <span className="item-meta">
                 {item.value.category} / {item.value.slots.length} slot
-                {item.value.slots.length === 1 ? "" : "s"} / {item.value.schedule}
+                {item.value.slots.length === 1 ? "" : "s"} /{" "}
+                {item.value.schedule === "interval"
+                  ? `Every ${item.value.intervalDays} days after completion`
+                  : item.value.schedule}
               </span>
             </button>
             {reordering ? (

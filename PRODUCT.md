@@ -16,7 +16,7 @@ Answer "Did I already do this?" A person should be able to find the relevant act
 
 ## Positioning
 
-The same record serves the person checking a routine today and looking it up later. Named slots distinguish morning from evening. Extra occurrences have their own entries. For medication, confirming a linked occurrence can also record the stock used.
+The same record serves the person checking a routine today and looking it up later. Named slots distinguish morning from evening. Extra occurrences have their own entries. A repeat-after-completion tracker starts its next interval on the recorded day of its latest confirmed slot or extra occurrence. Skips leave the due date in place. For medication, confirming a linked occurrence can also record the stock used.
 
 ## Operating Context
 

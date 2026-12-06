@@ -180,3 +180,26 @@ test("keeps local and invited account history separate until an explicit backup 
   });
   expect(paths.some((path) => path.startsWith("/api/") || path.startsWith("/admin"))).toBe(false);
 });
+
+test("a late repeat starts its next interval on the actual completion day", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-10-01T12:00:00"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add tracker", exact: true }).first().click();
+  await page.getByLabel("Tracker name", { exact: true }).fill("Water the plant");
+  await page.getByRole("combobox", { name: "Schedule", exact: true }).selectOption("interval");
+  await page.getByRole("spinbutton").fill("7");
+  await page.getByRole("button", { name: "Save tracker" }).click();
+  const row = page.locator(".log-row").filter({ hasText: "Water the plant" });
+  await expect(row).toContainText("Due today");
+  const mark = row.locator(".status-button");
+  await mark.click();
+  await expect(row).toContainText("Next due 2026-10-08");
+  await expect(page.locator(".summary strong")).toHaveText("1/1");
+  await page.clock.setFixedTime(new Date("2026-10-10T12:00:00"));
+  await page.reload();
+  await expect(row).toContainText("Due since 2026-10-08");
+  await mark.click();
+  await expect(row).toContainText("Next due 2026-10-17");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(row).toContainText("Due since 2026-10-08");
+});

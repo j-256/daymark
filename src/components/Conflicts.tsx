@@ -123,6 +123,7 @@ export function Conflicts({
                       daily: "Daily",
                       weekdays: "Selected weekdays",
                       weekly: "Any day this week",
+                      interval: `Repeat ${op.value.intervalDays} days after completion`,
                       "as-needed": "As needed",
                     }[op.value.schedule]
                   }

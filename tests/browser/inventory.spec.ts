@@ -160,7 +160,7 @@ test("gives recovery guidance for an incomplete inventory backup", async ({ page
       headers: {
         "Content-Type": "application/json",
         "X-Daymark-Account": account.id,
-        "X-Daymark-Sync": "2",
+        "X-Daymark-Sync": "3",
       },
       body: JSON.stringify({
         operations: [
