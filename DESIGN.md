@@ -24,34 +24,69 @@ colors:
   amber-dark: "#e6c77f"
   warning-dark: "#3d331c"
   danger-dark: "#ffaca5"
+  on-primary-dark: "#173321"
 typography:
   headline:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "21px"
     fontWeight: 650
     lineHeight: 1.4
     letterSpacing: "-0.5px"
   title:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "17px"
     fontWeight: 600
     lineHeight: 1.4
   body:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.4
   item-name:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "14px"
     fontWeight: 550
     lineHeight: 1.4
   section-label:
-    fontFamily: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     fontSize: "10px"
     fontWeight: 650
     lineHeight: 1.4
     letterSpacing: "0.8px"
+  workspace-label:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "11px"
+    fontWeight: 400
+    lineHeight: 1.4
+  metadata:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.4
+  supporting-text:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.4
+  subheading:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "15px"
+    fontWeight: 700
+    lineHeight: 1.4
+  field-entry:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "16px"
+    lineHeight: 1.4
+  dialog-title:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "19px"
+    fontWeight: 600
+    lineHeight: 1.4
+  pattern-total:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "23px"
+    fontWeight: 700
+    lineHeight: 1
 rounded:
   field: "6px"
   button: "7px"
@@ -59,6 +94,7 @@ rounded:
   menu: "10px"
   card: "12px"
   frame: "14px"
+  sheet-top: "16px"
 spacing:
   tight: "4px"
   related: "8px"
@@ -120,13 +156,13 @@ Daymark is quiet and matter-of-fact. A person checking a routine can read the it
 
 **Paper** fills the scrolling workspace. The header, bottom tabs, inventory cards, and dialogs use the surface color. Ink carries names and headings. Muted text carries dates, slot details, and captions. Fine dividing lines separate rows.
 
-**Attention amber** identifies a conflict, a low supply, or a recovery notice. Error messages use danger text. The dark theme retains these roles and uses lighter foregrounds on dark surfaces. The frontmatter pairs each base color with its `-dark` value. The live panel's tonal strips illustrate the hues. The named swatches are the colors used by the app.
+**Attention amber** identifies a conflict, a low supply, or a recovery notice. Error messages use danger text. The dark theme retains these roles and uses lighter foregrounds on dark surfaces. Dark primary buttons use the on-primary-dark ink on the lighter check green. The live panel's tonal strips illustrate the hues. The named swatches are the colors used by the app.
 
 **The Status Mark Rule.** Give each recorded state its own symbol. Use color to reinforce the distinction. Unknown is an open circle, confirmed a check, skipped a minus, and conflict a warning triangle.
 
 ## Typography
 
-Use the system sans-serif throughout. A screen opens with a compact heading. Within a row, the item name has slightly more weight than the slot or time beneath it. Category labels are small, uppercase, and letter-spaced. Reserve that treatment for grouping. Dates and navigation labels stay in ordinary case.
+Use the system sans-serif throughout. A screen opens with a compact heading. Within a row, the item name has slightly more weight than the slot or time beneath it. Category labels are small, uppercase, and letter-spaced. Reserve that treatment for grouping. Dates, tab labels, and the Weeks legend use the 12px metadata size in ordinary case. Explanatory hints use the 14px body size so instructions are easy to read alongside the controls.
 
 ## Layout
 
@@ -140,7 +176,7 @@ Today and Weeks rows sit flat on the page with fine dividing lines. Open the gea
 
 ## Shapes
 
-Controls have small corner radii. A Today mark is a 32px rounded square centered in a 48px button. A weekly mark is 29px inside a cell at least 44px wide and 44px tall. Inventory cards have roomier corners. On compact layouts, sheets meet the bottom edge with rounded top corners. Medium and wide layouts center the sheet and round all four corners.
+Controls have small corner radii. A Today mark is a 32px rounded square centered in a 48px button. A weekly mark is 29px inside a cell at least 44px wide and 44px tall. Inventory cards have roomier corners. On compact layouts, sheets meet the bottom edge with 16px top corners. Medium and wide layouts center the sheet and round all four corners.
 
 ## Components
 
