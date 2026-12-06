@@ -4,7 +4,7 @@ import { message } from "../client/api";
 import { formatQuantity, parseQuantity, stockBalances } from "../client/inventory";
 import type { Daymark } from "../client/useDaymark";
 import type { Slot, Tracker } from "../shared/model";
-import { validateTracker } from "../shared/validation";
+import { LIMITS, validateTracker } from "../shared/validation";
 import { ErrorMessage, Sheet } from "./ui";
 
 export interface TrackerItem {
@@ -53,6 +53,9 @@ export function TrackerForm({
                 : {}),
               category: String(data.get("category")),
               schedule,
+              ...(schedule === "interval"
+                ? { intervalDays: Number(data.get("intervalDays")) }
+                : {}),
               weekdays,
               slots,
               pinned: data.get("pinned") === "on",
@@ -109,9 +112,27 @@ export function TrackerForm({
             <option value="daily">Daily</option>
             <option value="weekdays">Selected weekdays</option>
             <option value="weekly">Any day this week</option>
+            <option value="interval">Repeat after completion</option>
             <option value="as-needed">As needed</option>
           </select>
         </label>
+        {schedule === "interval" && (
+          <label>
+            Days after completion
+            <input
+              type="number"
+              name="intervalDays"
+              min={1}
+              max={LIMITS.intervalDays}
+              step={1}
+              defaultValue={item?.value.intervalDays ?? 7}
+              required
+            />
+            <span className="hint">
+              Any confirmed slot or extra occurrence starts the next interval for this tracker.
+            </span>
+          </label>
+        )}
         {schedule === "weekdays" && (
           <fieldset>
             <legend>Days</legend>

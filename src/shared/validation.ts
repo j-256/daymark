@@ -17,6 +17,7 @@ export const LIMITS = Object.freeze({
   name: 80,
   parents: 100,
   slots: 8,
+  intervalDays: 3650,
   backup: 20000000,
   backupOperations: 50000,
 });
@@ -104,9 +105,19 @@ export function validateTracker(v: unknown): Tracker {
   exact(
     o,
     ["name", "category", "slots", "schedule", "weekdays", "pinned", "archived", "order"],
-    ["inventory"],
+    ["inventory", "intervalDays"],
   );
-  if (!["daily", "weekdays", "weekly", "as-needed"].includes(o.schedule as string)) invalid();
+  if (!["daily", "weekdays", "weekly", "as-needed", "interval"].includes(o.schedule as string))
+    invalid();
+  if (o.schedule === "interval") {
+    if (
+      typeof o.intervalDays !== "number" ||
+      !Number.isInteger(o.intervalDays) ||
+      o.intervalDays < 1 ||
+      o.intervalDays > LIMITS.intervalDays
+    )
+      invalid();
+  } else if ("intervalDays" in o) invalid();
   if (!Array.isArray(o.slots) || !o.slots.length || o.slots.length > LIMITS.slots) invalid();
   const slots = o.slots.map((value) => {
     const slot = object(value);
@@ -130,6 +141,7 @@ export function validateTracker(v: unknown): Tracker {
     category: string(o.category, 40),
     slots,
     schedule: o.schedule as Tracker["schedule"],
+    ...(o.schedule === "interval" ? { intervalDays: o.intervalDays as number } : {}),
     weekdays: [...new Set(o.weekdays as number[])],
     pinned: bool(o.pinned),
     archived: bool(o.archived),
