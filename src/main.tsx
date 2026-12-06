@@ -8,7 +8,7 @@ const target = document.getElementById("root");
 applyAppearance(preference());
 applyLayout(layoutPreference());
 if (target) createRoot(target).render(<App />);
-if ("serviceWorker" in navigator)
+if (import.meta.env.PROD && "serviceWorker" in navigator)
   window.addEventListener("load", () => {
     void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
   });
