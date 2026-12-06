@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { extraRecords } from "../src/client/history";
+import { extraRecords, trackerHistory } from "../src/client/history";
 import { materialize, type Operation } from "../src/shared/model";
 
 const day = "2026-10-24";
@@ -42,4 +42,31 @@ it("keeps a conflicting extra visible for review instead of presenting it as con
   expect(records).toHaveLength(1);
   expect(records[0].conflict).toBe(true);
   expect(records[0].value).toBeNull();
+});
+
+it("orders history by recorded day and preserves notes and conflicts without inventing occurrences", () => {
+  const entry = (slot: string, state: "skipped" | "unknown", note: string): Operation => ({
+    ...extra(),
+    kind: "entry",
+    key: `tracker/2026-10-25/${slot}`,
+    value: { state, note, occurredAt: null },
+  });
+  const conflict = extra({ deleted: true });
+  const history = trackerHistory(
+    materialize([
+      extra(),
+      conflict,
+      entry("am", "skipped", "Travel"),
+      entry("pm", "unknown", "Check later"),
+      entry("clear", "unknown", ""),
+      { ...extra({ deleted: true }), key: "removed" },
+      { ...extra({ trackerId: "other" }), key: "other" },
+    ]),
+    "tracker",
+  );
+  expect(history.map((item) => [item.day, item.state, item.note])).toEqual([
+    ["2026-10-25", "skipped", "Travel"],
+    ["2026-10-25", "unknown", "Check later"],
+    [day, "conflict", ""],
+  ]);
 });
