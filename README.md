@@ -7,6 +7,7 @@ Daymark is a compact tracker for pills, personal care, maintenance, and chores. 
 - Cycle weekly cells through unknown, confirmed, and skipped; open Details to choose a date and review slots, notes, and extra logs
 - Give a tracker separate named slots, such as morning and evening; log additional occurrences separately
 - Use Trackers > Reorder to move items up or down; changes save offline and sync across devices. Weekly chores stay complete for their week
+- Choose Repeat after completion for chores such as watering a plant. Today shows when the tracker is next due, counted in calendar days from its last confirmed slot or extra occurrence. The first occurrence is due immediately.
 - Explore 7, 28, or 90 days of patterns, per-slot counts, and average gaps within the selected range
 - Use every tracking feature for free without signing in; history stays in this browser
 - Keep logging offline after the app finishes downloading; invited accounts can sync across devices

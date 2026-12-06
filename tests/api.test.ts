@@ -37,7 +37,7 @@ const request = (path: string, cookie = "", body?: unknown, origin = ORIGIN) =>
         Origin: origin,
         "Content-Type": "application/json",
         "X-Daymark-Account": accountIds.get(cookie) ?? "",
-        "X-Daymark-Sync": "2",
+        "X-Daymark-Sync": "3",
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
@@ -328,7 +328,7 @@ it("correlates quota failures without recording sensitive exception text", async
   }
 });
 
-it("requires a compatible sync client before accepting or exposing inventory fields", async () => {
+it("requires a compatible sync client before accepting or exposing interval schedules", async () => {
   for (const method of ["GET", "POST"]) {
     const result = await worker.fetch(
       new Request(`${ORIGIN}/api/sync`, {
@@ -338,6 +338,7 @@ it("requires a compatible sync client before accepting or exposing inventory fie
           Origin: ORIGIN,
           "Content-Type": "application/json",
           "X-Daymark-Account": accountIds.get(aliceCookie) ?? "",
+          "X-Daymark-Sync": "2",
         },
         body: method === "POST" ? JSON.stringify({ operations: [op()] }) : undefined,
       }),

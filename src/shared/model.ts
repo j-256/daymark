@@ -1,4 +1,4 @@
-export const SYNC_PROTOCOL = "2";
+export const SYNC_PROTOCOL = "3";
 export const SYNC_PROTOCOL_HEADER = "X-Daymark-Sync";
 export const STATUSES = ["unknown", "confirmed", "skipped"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -31,7 +31,8 @@ export interface Tracker {
   name: string;
   category: string;
   slots: Slot[];
-  schedule: "daily" | "weekdays" | "weekly" | "as-needed";
+  schedule: "daily" | "weekdays" | "weekly" | "as-needed" | "interval";
+  intervalDays?: number;
   weekdays: number[];
   pinned: boolean;
   archived: boolean;
@@ -160,7 +161,50 @@ export function dayDistance(from: string, to: string): number {
 export const entryKey = (trackerId: string, day: string, slotId: string) =>
   `${trackerId}/${day}/${slotId}`;
 
-export function due(tracker: Tracker, day: string): boolean {
+export interface Completion {
+  last: string;
+  disputed: string;
+}
+
+export function completionsByTracker(records: Map<string, RecordState>, through: string) {
+  const result = new Map<string, Completion>();
+  function recordDay(id: string, day: string, conflict: boolean) {
+    if (day > through) return;
+    const completion = result.get(id) ?? { last: "", disputed: "" };
+    const field = conflict ? "disputed" : "last";
+    if (day > completion[field]) completion[field] = day;
+    result.set(id, completion);
+  }
+  for (const record of records.values()) {
+    if (record.kind === "entry") {
+      if (record.heads.some((op) => (op.value as Entry).state === "confirmed")) {
+        const [id, day] = record.key.split("/");
+        recordDay(id, day, record.conflict);
+      }
+    } else if (record.kind === "event") {
+      for (const op of record.heads) {
+        const event = op.value as ExtraEvent;
+        if (!event.deleted) recordDay(event.trackerId, event.day, record.conflict);
+      }
+    }
+  }
+  return result;
+}
+
+export function intervalDueDay(
+  tracker: Tracker,
+  completion: Completion | undefined,
+  today: string,
+): string | null {
+  if (!tracker.intervalDays || (completion && completion.disputed > completion.last)) return null;
+  return completion?.last ? shiftDay(completion.last, tracker.intervalDays) : today;
+}
+
+export function due(tracker: Tracker, day: string, completion?: Completion): boolean {
+  if (tracker.schedule === "interval") {
+    const next = intervalDueDay(tracker, completion, day);
+    return next !== null && next <= day;
+  }
   if (tracker.schedule === "as-needed") return false;
   if (tracker.schedule === "weekdays")
     return tracker.weekdays.includes(new Date(`${day}T12:00:00`).getDay());

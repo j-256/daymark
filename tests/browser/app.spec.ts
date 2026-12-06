@@ -242,7 +242,7 @@ async function seed(page: Page, operations: Operation[]) {
       headers: {
         "Content-Type": "application/json",
         "X-Daymark-Account": account.id,
-        "X-Daymark-Sync": "2",
+        "X-Daymark-Sync": "3",
       },
       body: JSON.stringify({ operations }),
     });
@@ -635,7 +635,7 @@ for (const action of ["Log extra occurrence", "Manage extra logs"]) {
         };
         const result = (await (
           await fetch("/api/sync?cursor=0", {
-            headers: { "X-Daymark-Account": account.id, "X-Daymark-Sync": "2" },
+            headers: { "X-Daymark-Account": account.id, "X-Daymark-Sync": "3" },
           })
         ).json()) as { operations: { operation: Operation }[] };
         return result.operations.map((row) => row.operation);
