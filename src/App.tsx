@@ -33,7 +33,7 @@ import { RecentHistory } from "./components/RecentHistory";
 import { RecoveryNotice } from "./components/Recovery";
 import { Settings, type Theme } from "./components/Settings";
 import { TrackerForm, type TrackerItem } from "./components/TrackerForm";
-import { ErrorMessage, Sheet } from "./components/ui";
+import { ErrorMessage, Sheet, StatusButton } from "./components/ui";
 import {
   entryRecord,
   selectionFor,
@@ -43,7 +43,14 @@ import {
   Trackers,
   Weeks,
 } from "./components/Views";
-import { type Entry, entryKey, localDay, materialize, type Tracker } from "./shared/model";
+import {
+  type Entry,
+  entryKey,
+  localDay,
+  materialize,
+  shiftDay,
+  type Tracker,
+} from "./shared/model";
 
 interface Toast {
   text: string;
@@ -65,6 +72,7 @@ export function App() {
   );
   const [review, setReview] = useState(false);
   const [syncDetails, setSyncDetails] = useState(false);
+  const [yesterday, setYesterday] = useState<string | null>(null);
   const [extraPicker, setExtraPicker] = useState(false);
   const [login, setLogin] = useState(false);
   const [archived, setArchived] = useState(false);
@@ -144,6 +152,7 @@ export function App() {
     setReview(false);
     setSyncDetails(false);
     setExtraPicker(false);
+    setYesterday(null);
     setLogin(false);
   }, []);
   useEffect(() => {
@@ -206,7 +215,7 @@ export function App() {
         entryRecord(records, row, day)?.heads.map((head) => head.id) ?? [],
       );
       setToast({
-        text: `${row.tracker.name}: ${next}`,
+        text: `${row.tracker.name}${day === localDay() ? "" : ` / ${day}`}: ${next}`,
         undo: async () => {
           await daymark.save("entry", key, previous, [op.id]);
           setToast(null);
@@ -401,6 +410,7 @@ export function App() {
               {tab === "today" && (
                 <Today
                   {...common}
+                  recordYesterday={() => setYesterday(shiftDay(localDay(), -1))}
                   history={(row, day) =>
                     setRecent({ trackerId: row.trackerId, slotId: row.slot.id, day })
                   }
@@ -547,6 +557,47 @@ export function App() {
           close={() => setReview(false)}
           notify={notify}
         />
+      )}
+      {yesterday && (
+        <Sheet title="Record for yesterday" close={() => setYesterday(null)}>
+          <p className="muted">
+            <time dateTime={yesterday}>{yesterday}</time>
+          </p>
+          <p className="hint">
+            Tap a mark to confirm or clear it. Select a name to edit the entry.
+          </p>
+          {rows.map((row) => {
+            const state = statusFor(records, row, yesterday);
+            const name = [row.tracker.name, row.slot.name, row.slot.time]
+              .filter(Boolean)
+              .join(" / ");
+            return (
+              <div className="log-row" key={`${row.trackerId}/${row.slot.id}`}>
+                <button
+                  type="button"
+                  className="item-copy"
+                  onClick={() => {
+                    setYesterday(null);
+                    if (state === "conflict") setReview(true);
+                    else setEntryEdit(selectionFor(records, row, yesterday));
+                  }}
+                >
+                  <span className="item-name">{name}</span>
+                </button>
+                <StatusButton
+                  state={state}
+                  label={name}
+                  day={yesterday}
+                  disabled={busy === entryKey(row.trackerId, yesterday, row.slot.id)}
+                  onClick={async () => {
+                    await mark(row, yesterday, false);
+                    setYesterday(null);
+                  }}
+                />
+              </div>
+            );
+          })}
+        </Sheet>
       )}
       {extraPicker && (
         <Sheet title="Log another occurrence" close={() => setExtraPicker(false)}>

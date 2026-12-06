@@ -194,3 +194,51 @@ test("gives recovery guidance for an incomplete inventory backup", async ({ page
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Needs review", exact: true })).toHaveCount(0);
 });
+
+test("records yesterday offline without changing today's slot and restores linked stock on Undo", async ({
+  page,
+  context,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-02T09:00:00"));
+  await page.goto("/");
+  await addMedication(page);
+  await page.getByRole("button", { name: "Add tracker", exact: true }).first().click();
+  await page.getByLabel("Tracker name", { exact: true }).fill("Test dose");
+  await page.getByRole("combobox", { name: "Schedule", exact: true }).selectOption("interval");
+  await page.getByRole("spinbutton").fill("7");
+  await page.getByLabel("Slot name 1").fill("Morning");
+  await page
+    .getByRole("combobox", { name: "Inventory item", exact: true })
+    .selectOption({ label: "Test medication" });
+  await page.getByRole("button", { name: "Save tracker", exact: true }).click();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  const recordYesterday = page.getByRole("button", { name: "Record for yesterday", exact: true });
+  const yesterday = page.getByRole("dialog", { name: "Record for yesterday" });
+  await recordYesterday.click();
+  const status = yesterday.getByRole("button", {
+    name: "Test dose / Morning, 2026-11-01: unknown",
+  });
+  await status.click();
+  await expect(yesterday).not.toBeVisible();
+  await expect(quick(page)).toHaveAttribute("data-state", "unknown");
+  await expect(page.locator(".log-row")).toContainText("Next due 2026-11-08");
+  await inventory(page);
+  await expect(page.locator(".stock-quantity")).toHaveText("4 tablets left");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.locator(".stock-quantity")).toHaveText("5 tablets left");
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await recordYesterday.click();
+  await status.click();
+  await expect(yesterday).not.toBeVisible();
+  await expect(page.getByRole("status")).toContainText("2026-11-01: confirmed");
+  await page.reload();
+  await page.locator(".log-row .item-copy").first().click();
+  const history = page.getByRole("dialog", { name: "Recent history / Test dose" });
+  await expect(history).toContainText("2026-11-01");
+  await expect(history).toContainText("Confirmed");
+  await expect(history.locator("time")).toHaveCount(1);
+});
