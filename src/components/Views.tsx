@@ -252,7 +252,6 @@ export function Weeks({
     <>
       <div className="page-title">
         <h1>Weeks</h1>
-        <span className="date">Tap a day to cycle</span>
       </div>
       <div className="week-controls">
         <button
@@ -396,9 +395,7 @@ export function Weeks({
           </section>
         );
       })}
-      <p className="hint">
-        Open Details for time, notes, and extra logs. Tap a cell to cycle its status.
-      </p>
+      <p className="hint">Tap a mark to change its status. Select a date for Details.</p>
     </>
   );
 }

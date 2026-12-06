@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T14:04:22Z",
+  "generatedAt": "2026-12-06T18:47:10Z",
   "title": "Daymark design system",
   "extensions": {
     "colorMeta": {
@@ -311,6 +311,20 @@
           "oklch(84% 0.0476 24.7)",
           "oklch(95% 0.0155 24.7)"
         ]
+      },
+      "on-primary-dark": {
+        "displayName": "Primary button text (dark)",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0216 154.1)",
+          "oklch(26% 0.0347 154.1)",
+          "oklch(38% 0.0443 154.1)",
+          "oklch(49% 0.0476 154.1)",
+          "oklch(61% 0.0448 154.1)",
+          "oklch(72% 0.0367 154.1)",
+          "oklch(84% 0.0230 154.1)",
+          "oklch(95% 0.0075 154.1)"
+        ]
       }
     },
     "typographyMeta": {
@@ -333,6 +347,34 @@
       "section-label": {
         "displayName": "Category label",
         "purpose": "Groups the Today list."
+      },
+      "workspace-label": {
+        "displayName": "Workspace label",
+        "purpose": "Identifies the on-device workspace or sync state."
+      },
+      "metadata": {
+        "displayName": "Metadata",
+        "purpose": "Dates, bottom tabs, and the Weeks legend."
+      },
+      "supporting-text": {
+        "displayName": "Supporting text",
+        "purpose": "Notes and secondary descriptions in settings and history."
+      },
+      "subheading": {
+        "displayName": "Subheading",
+        "purpose": "Headings within a detail view."
+      },
+      "field-entry": {
+        "displayName": "Field entry",
+        "purpose": "Text entered into full-size form controls."
+      },
+      "dialog-title": {
+        "displayName": "Dialog title",
+        "purpose": "Names the task in a dialog sheet."
+      },
+      "pattern-total": {
+        "displayName": "Pattern total",
+        "purpose": "Emphasizes the count in a pattern summary."
       }
     },
     "shadows": [
@@ -422,7 +464,7 @@
       "refersTo": "tabs",
       "description": "Each destination keeps its icon and label at both widths.",
       "html": "<nav aria-label=\"Views\" class=\"ds-tabs\"><button type=\"button\" aria-current=\"page\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><path d=\"M13 5h8\"></path><path d=\"M13 12h8\"></path><path d=\"M13 19h8\"></path><path d=\"m3 17 2 2 4-4\"></path><path d=\"m3 7 2 2 4-4\"></path></svg>Today</button><button type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><path d=\"M8 2v3\"></path><path d=\"M16 2v3\"></path><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"></rect><path d=\"M3 9h18\"></path><path d=\"M8 13h.01\"></path><path d=\"M12 13h.01\"></path><path d=\"M16 13h.01\"></path><path d=\"M8 17h.01\"></path><path d=\"M12 17h.01\"></path><path d=\"M16 17h.01\"></path></svg>Weeks</button><button type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><path d=\"M12 16v5\"></path><path d=\"M16 14.639V21\"></path><path d=\"M20 10.656V21\"></path><path d=\"m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15\"></path><path d=\"M4 18.463V21\"></path><path d=\"M8 14.656V21\"></path></svg>Patterns</button><button type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"></path><path d=\"M12 22V12\"></path><polyline points=\"3.29 7 12 12 20.71 7\"></polyline><path d=\"m7.5 4.27 9 5.15\"></path></svg>Inventory</button><button type=\"button\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-symbol\" aria-hidden=\"true\"><rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"></rect><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"></rect><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"></rect><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"></rect></svg>Trackers</button></nav>",
-      "css": ".ds-tabs {display:flex; background:var(--surface); border-top:1px solid var(--line);} .ds-tabs button {flex:1; display:grid; align-content:center; justify-items:center; gap:3px; min-height:56px; background:transparent; color:var(--muted); border:0; font:400 10px/1.4 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;} .ds-tabs svg {width:18px; height:18px; stroke-width:1.7;} .ds-tabs [aria-current] {background:var(--pale); color:var(--green);} .ds-tabs button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }"
+      "css": ".ds-tabs {display:flex; background:var(--surface); border-top:1px solid var(--line);} .ds-tabs button {flex:1; display:grid; align-content:center; justify-items:center; gap:3px; min-height:56px; background:transparent; color:var(--muted); border:0; font:400 12px/1.4 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;} .ds-tabs svg {width:18px; height:18px; stroke-width:1.7;} .ds-tabs [aria-current] {background:var(--pale); color:var(--green);} .ds-tabs button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }"
     },
     {
       "name": "Inventory card",
