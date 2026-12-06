@@ -1,0 +1,40 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Daymark is for someone keeping track of their own recurring activities. They may be checking whether they took a morning pill, logging personal care as they finish it, or trying to remember whether they did a chore this week.
+
+## Product Purpose
+
+Answer "Did I already do this?" A person should be able to find the relevant activity in Today, see what they recorded, and confirm it with one tap. They can undo a mistaken tap immediately.
+
+## Positioning
+
+The same record serves the person checking a routine today and looking it up later. Named slots distinguish morning from evening. Extra occurrences have their own entries. For medication, confirming a linked occurrence can also record the stock used.
+
+## Operating Context
+
+People log activities as they happen and use Weeks to review or correct a particular day. Patterns helps them see frequency and gaps over time. Inventory shows how much of a supply is left.
+
+## Capabilities and Constraints
+
+- Every tracking feature is free to use in a browser without an account. Once the app has downloaded, logging, review, inventory, and backups work offline.
+- Invited accounts add cross-device sync. Signing in opens a separate workspace. Moving local history into an account requires an explicit backup import.
+- Unknown means unrecorded. Skipped means the person deliberately recorded a skip. Conflicting edits stay visible until the person chooses a version.
+- People can export their history and check a saved backup against the active workspace. Device loss or clearing browser data can erase the browser's copy.
+
+## Product Principles
+
+- Keep the everyday confirmation fast as tracking and inventory gain detail. Put notes, corrections, and stock history within reach of the person who needs them.
+- Preserve the whole single-device workflow. Someone opening Daymark offline after setup must be able to check, record, and correct an activity without signing in.
+- Show what the record supports. A blank slot leaves the question open. Undoing a linked confirmation restores the quantity it consumed.
+
+## Evidence on Hand
+
+The [README](README.md) describes the supported workflows and storage limits. The [local workspace scenarios](tests/browser/local.spec.ts) and [inventory scenarios](tests/browser/inventory.spec.ts) exercise those behaviors in the browser.
