@@ -56,6 +56,14 @@ npm run dev
 
 Open http://localhost:5184 to use the local workspace. For account testing, open http://localhost:5184/admin and create a local owner account. The local owner email is `owner@example.com`; Wrangler simulates the Access identity. Local data and credentials are independent of production. `npm run dev` serves a built client; restart it after client changes.
 
+### Design tooling
+
+With the Impeccable skill installed for your user, open Daymark in Codex or Claude Code. The project hooks call the launcher in `~/.agents/skills/impeccable` for Codex and the active Claude configuration directory's `skills/impeccable` for Claude Code. Open `/hooks` in Codex to review and approve the project hooks, then start a fresh session in the checkout. Run `$impeccable hooks status` to check the wiring. Direct edits to UI files get immediate feedback on issues such as gradient text and contrast. At the end of the turn, the detector checks the touched files against its full rule set.
+
+For live editing, run `npm run dev:design` after `npm ci`, then ask the agent in the same checkout to run `$impeccable live`. Open [the design preview](http://localhost:5173/), pick an element, describe a change, and press Go. Vite serves the on-device workspace with hot reload and a disposable copy of the HTML for the picker. Open the Wrangler server on port 5184 for account, sync, and offline-shell testing.
+
+### Verification
+
 Run the same checks used by CI:
 
 ```sh

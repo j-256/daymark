@@ -1,14 +1,36 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+const previewShell = "daymark-preview.html";
+
 export default defineConfig({
+  server: {
+    host: "localhost",
+    fs: {
+      deny: ["**/.*", "**/{.git,.wrangler,.impeccable}/**", "*.{crt,pem,key,p12,pfx,cer,der}"],
+    },
+  },
   plugins: [
     react(),
     {
+      name: "daymark-design-preview",
+      apply: "serve",
+      configureServer(server) {
+        copyFileSync("index.html", previewShell);
+        server.middlewares.use((request, _response, next) => {
+          if (request.url === "/" || request.url?.startsWith("/?")) {
+            request.url = `/${previewShell}${request.url.slice(1)}`;
+          }
+          next();
+        });
+      },
+    },
+    {
       name: "daymark-offline-shell",
+      apply: "build",
       closeBundle() {
         const files: string[] = [];
         const walk = (directory: string, prefix = "") => {
