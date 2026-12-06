@@ -4,6 +4,7 @@ Daymark is a compact tracker for pills, personal care, maintenance, and chores. 
 
 - Open a tracker name on Today to read its recent entries and notes across dates. Trackers also offers history for unpinned and archived items.
 - Tap a Today status to confirm, with Undo for mistakes
+- Choose Record for yesterday on Today, then tap the slot you missed. Undo restores its previous state and linked stock. Select the slot name to edit its note or time.
 - Cycle weekly cells through unknown, confirmed, and skipped; open Details to choose a date and review slots, notes, and extra logs
 - Give a tracker separate named slots, such as morning and evening; log additional occurrences separately
 - Use Trackers > Reorder to move items up or down; changes save offline and sync across devices. Weekly chores stay complete for their week
