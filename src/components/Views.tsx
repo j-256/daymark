@@ -4,6 +4,7 @@ import {
   ArrowUp,
   ChevronLeft,
   ChevronRight,
+  History,
   MoreHorizontal,
   Plus,
   RotateCcw,
@@ -113,7 +114,8 @@ export function Today({
   edit,
   review,
   add,
-}: Common & { add: () => void }) {
+  history,
+}: Common & { add: () => void; history: (row: TrackerRow, day: string) => void }) {
   const today = localDay();
   const pinned = rows.filter((row) => row.tracker.pinned && !row.retired);
   const scheduled = pinned.filter((row) => due(row.tracker, today));
@@ -164,13 +166,7 @@ export function Today({
             <div key={`${row.trackerId}/${row.slot.id}`}>
               {heading && <h2 className="section-label">{category || "Personal"}</h2>}
               <div className="log-row">
-                <button
-                  type="button"
-                  className="item-copy"
-                  onClick={() =>
-                    state === "conflict" ? review() : edit(selectionFor(records, row, recordDay))
-                  }
-                >
+                <button type="button" className="item-copy" onClick={() => history(row, recordDay)}>
                   <span className="item-name">{row.tracker.name}</span>
                   <span className="item-meta">
                     {row.tracker.schedule === "weekly"
@@ -408,6 +404,7 @@ export function Trackers({
   update,
   move,
   moving,
+  history,
 }: {
   items: TrackerItem[];
   archived: boolean;
@@ -416,6 +413,7 @@ export function Trackers({
   update: (item: TrackerItem, patch: Partial<Tracker>) => Promise<void>;
   move: (id: string, direction: MoveDirection) => Promise<void>;
   moving: boolean;
+  history: (id: string) => void;
 }) {
   const [reordering, setReordering] = useState(false);
   return (
@@ -479,6 +477,14 @@ export function Trackers({
               </>
             ) : (
               <>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Recent history for ${item.value.name}`}
+                  onClick={() => history(item.id)}
+                >
+                  <History />
+                </button>
                 <button
                   type="button"
                   className="icon-button"

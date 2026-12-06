@@ -29,6 +29,7 @@ import { Inventory } from "./components/Inventory";
 import { Login } from "./components/Login";
 import { Patterns } from "./components/Patterns";
 import { QuickSettings } from "./components/QuickSettings";
+import { RecentHistory } from "./components/RecentHistory";
 import { RecoveryNotice } from "./components/Recovery";
 import { Settings, type Theme } from "./components/Settings";
 import { TrackerForm, type TrackerItem } from "./components/TrackerForm";
@@ -59,6 +60,9 @@ export function App() {
   const [trackerEdit, setTrackerEdit] = useState<TrackerItem | "new" | null>(null);
   const [entryEdit, setEntryEdit] = useState<EntrySelection | null>(null);
   const [history, setHistory] = useState<{ trackerId: string; day: string } | null>(null);
+  const [recent, setRecent] = useState<{ trackerId: string; slotId?: string; day?: string } | null>(
+    null,
+  );
   const [review, setReview] = useState(false);
   const [syncDetails, setSyncDetails] = useState(false);
   const [extraPicker, setExtraPicker] = useState(false);
@@ -136,6 +140,7 @@ export function App() {
     setTrackerEdit(null);
     setEntryEdit(null);
     setHistory(null);
+    setRecent(null);
     setReview(false);
     setSyncDetails(false);
     setExtraPicker(false);
@@ -253,6 +258,11 @@ export function App() {
         : daymark.sync.status === "error"
           ? "Sync issue"
           : "Syncing";
+  const recentTracker = recent && trackersById.get(recent.trackerId);
+  const recentDay = recent?.day;
+  const recentRow = rows.find(
+    (row) => row.trackerId === recent?.trackerId && row.slot.id === recent.slotId,
+  );
   const common = { rows, records, busy, mark, edit: editEntry, review: () => setReview(true) };
   return (
     <div className="app">
@@ -388,7 +398,15 @@ export function App() {
               {tab === "inventory" && (
                 <Inventory daymark={daymark} notify={notify} review={() => setReview(true)} />
               )}
-              {tab === "today" && <Today {...common} add={() => setTrackerEdit("new")} />}
+              {tab === "today" && (
+                <Today
+                  {...common}
+                  history={(row, day) =>
+                    setRecent({ trackerId: row.trackerId, slotId: row.slot.id, day })
+                  }
+                  add={() => setTrackerEdit("new")}
+                />
+              )}
               {tab === "weeks" && (
                 <Weeks
                   {...common}
@@ -408,6 +426,7 @@ export function App() {
                     edit={setTrackerEdit}
                     update={updateTracker}
                     move={moveTracker}
+                    history={(trackerId) => setRecent({ trackerId })}
                     moving={orderingBusy}
                   />
                   <label className="check-label">
@@ -476,6 +495,28 @@ export function App() {
           item={trackerEdit === "new" ? undefined : trackerEdit}
           close={() => setTrackerEdit(null)}
           notify={notify}
+        />
+      )}
+      {recent && recentTracker && (
+        <RecentHistory
+          trackerId={recent.trackerId}
+          tracker={recentTracker}
+          records={records}
+          operations={daymark.operations}
+          close={() => setRecent(null)}
+          review={() => {
+            setRecent(null);
+            setReview(true);
+          }}
+          edit={
+            recentRow && recentDay
+              ? () => {
+                  setRecent(null);
+                  if (statusFor(records, recentRow, recentDay) === "conflict") setReview(true);
+                  else setEntryEdit(selectionFor(records, recentRow, recentDay));
+                }
+              : undefined
+          }
         />
       )}
       {history && !entryEdit && !review && (

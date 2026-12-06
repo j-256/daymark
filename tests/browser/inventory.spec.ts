@@ -83,6 +83,7 @@ test("tracks refills, fractional doses, Undo and note-only edits", async ({ page
   await page.getByRole("button", { name: "Today", exact: true }).click();
   await quick(page).click();
   await page.locator(".log-row").filter({ hasText: "Test dose" }).locator(".item-copy").click();
+  await page.getByRole("button", { name: "Edit selected entry" }).click();
   await page.getByLabel("Notes", { exact: true }).fill("Note without another dose");
   await page.getByRole("button", { name: "Save entry", exact: true }).click();
   await inventory(page);
@@ -94,6 +95,7 @@ test("tracks refills, fractional doses, Undo and note-only edits", async ({ page
   await expect(page.locator(".stock-quantity")).toHaveText("3.5 tablets left");
   await page.getByRole("button", { name: "Today", exact: true }).click();
   await page.locator(".log-row").filter({ hasText: "Test dose" }).locator(".item-copy").click();
+  await page.getByRole("button", { name: "Edit selected entry" }).click();
   await page.getByLabel("Log an extra occurrence", { exact: true }).check();
   await page.getByRole("button", { name: "Log occurrence", exact: true }).click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
@@ -105,6 +107,7 @@ test("tracks refills, fractional doses, Undo and note-only edits", async ({ page
     page.getByRole("button", { name: "1 medication low on stock", exact: true }),
   ).toBeVisible();
   await page.locator(".log-row").filter({ hasText: "Test dose" }).locator(".item-copy").click();
+  await page.getByRole("button", { name: "Edit selected entry" }).click();
   await page.getByRole("button", { name: "Delete extra occurrence", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Extra occurrence deleted");
   await page.getByRole("button", { name: "Close", exact: true }).click();
