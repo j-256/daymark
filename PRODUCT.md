@@ -20,7 +20,7 @@ The same record serves the person checking a routine today and looking it up lat
 
 ## Operating Context
 
-People log activities as they happen and use Weeks to review or correct a particular day. Tracker history shows recent slots, notes, and extra occurrences together when the person remembers the activity but not the date. Patterns helps them see frequency and gaps over time. Inventory shows how much of a supply is left.
+People log activities as they happen, record a missed entry for yesterday directly from Today, and use Weeks to review or correct a particular day. Tracker history shows recent slots, notes, and extra occurrences together when the person remembers the activity but not the date. Patterns helps them see frequency and gaps over time. Inventory shows how much of a supply is left.
 
 ## Capabilities and Constraints
 

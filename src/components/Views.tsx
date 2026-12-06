@@ -107,7 +107,12 @@ export function Today({
   review,
   add,
   history,
-}: Common & { add: () => void; history: (row: TrackerRow, day: string) => void }) {
+  recordYesterday,
+}: Common & {
+  add: () => void;
+  recordYesterday: () => void;
+  history: (row: TrackerRow, day: string) => void;
+}) {
   const today = localDay();
   const pinned = rows.filter((row) => row.tracker.pinned && !row.retired);
   const completions = completionsByTracker(records, today);
@@ -207,6 +212,14 @@ export function Today({
           <Plus />
           Log another occurrence
         </button>
+      )}
+      {rows.length > 0 && (
+        <div>
+          <button className="text-button extra-action" type="button" onClick={recordYesterday}>
+            <History />
+            Record for yesterday
+          </button>
+        </div>
       )}
       <p className="hint">Unknown is unrecorded. Skipped is an explicit choice.</p>
     </>
