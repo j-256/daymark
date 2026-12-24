@@ -25,7 +25,7 @@
     "deploy": "npm run verify && wrangler d1 migrations apply daymark --remote && wrangler deploy"
   },
   "dependencies": {
-    "better-auth": "1.7.12",
+    "better-auth": "1.7.32",
     "idb": "8.0.4",
     "jose": "6.2.13",
     "lucide-react": "1.61.0",
