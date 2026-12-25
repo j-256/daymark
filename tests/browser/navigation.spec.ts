@@ -1,6 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const views = ["today", "weeks", "patterns", "inventory", "trackers", "settings"] as const;
+const views = [
+  "today",
+  "weeks",
+  "journal",
+  "patterns",
+  "inventory",
+  "trackers",
+  "settings",
+] as const;
 async function settings(page: Page) {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "All settings...", exact: true }).click();
@@ -27,7 +35,7 @@ test("updates every navigation entry point without guest API calls", async ({ pa
   });
   await page.goto("/?source=review");
   await view(page, "today");
-  for (const name of ["Weeks", "Patterns", "Inventory", "Trackers", "Today"]) {
+  for (const name of ["Weeks", "Journal", "Patterns", "Inventory", "Trackers", "Today"]) {
     await page.getByRole("button", { name, exact: true }).click();
     await view(page, name.toLowerCase() as (typeof views)[number]);
   }

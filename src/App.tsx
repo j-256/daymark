@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   CalendarDays,
   ChartNoAxesCombined,
   CloudCheck,
@@ -26,6 +27,7 @@ import { Conflicts } from "./components/Conflicts";
 import { EntryForm, type EntrySelection } from "./components/EntryForm";
 import { HistoryDetails } from "./components/HistoryDetails";
 import { Inventory } from "./components/Inventory";
+import { Journal } from "./components/Journal";
 import { Login } from "./components/Login";
 import { Patterns } from "./components/Patterns";
 import { QuickSettings } from "./components/QuickSettings";
@@ -70,7 +72,7 @@ export function App() {
   const [recent, setRecent] = useState<{ trackerId: string; slotId?: string; day?: string } | null>(
     null,
   );
-  const [review, setReview] = useState(false);
+  const [review, setReview] = useState<boolean | string>(false);
   const [syncDetails, setSyncDetails] = useState(false);
   const [yesterday, setYesterday] = useState<string | null>(null);
   const [extraPicker, setExtraPicker] = useState(false);
@@ -103,7 +105,7 @@ export function App() {
     item.value.slots.map((slot) => ({ trackerId: item.id, tracker: item.value, slot })),
   );
   const historyRows: TrackerRow[] = [...rows];
-  for (const item of visibleTrackers) {
+  for (const item of tab === "weeks" || tab === "patterns" ? visibleTrackers : []) {
     const activeIds = new Set(item.value.slots.map((slot) => slot.id));
     const retired = new Set<string>();
     for (const record of records.values())
@@ -374,9 +376,7 @@ export function App() {
                   </span>
                 </button>
               )}
-              {tab !== "settings" &&
-                tab !== "trackers" &&
-                tab !== "inventory" &&
+              {(tab === "today" || tab === "weeks" || tab === "patterns") &&
                 activeTrackers.length > 1 && (
                   <div className="filter-row">
                     <select
@@ -427,6 +427,14 @@ export function App() {
               {tab === "patterns" && (
                 <Patterns items={visibleTrackers} rows={historyRows} records={records} />
               )}
+              {tab === "journal" && (
+                <Journal
+                  records={records}
+                  operations={daymark.operations}
+                  edit={setEntryEdit}
+                  review={setReview}
+                />
+              )}
               {tab === "trackers" && (
                 <>
                   <Trackers
@@ -468,6 +476,7 @@ export function App() {
               [
                 { id: "today", label: "Today", icon: ListChecks },
                 { id: "weeks", label: "Weeks", icon: CalendarDays },
+                { id: "journal", label: "Journal", icon: BookOpen },
                 { id: "patterns", label: "Patterns", icon: ChartNoAxesCombined },
                 { id: "inventory", label: "Inventory", icon: Package },
                 { id: "trackers", label: "Trackers", icon: LayoutGrid },
@@ -553,6 +562,7 @@ export function App() {
         <Conflicts
           daymark={daymark}
           records={conflicts}
+          preferredKey={typeof review === "string" ? review : undefined}
           trackers={trackersById}
           close={() => setReview(false)}
           notify={notify}

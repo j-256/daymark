@@ -20,13 +20,14 @@ The same record serves the person checking a routine today and looking it up lat
 
 ## Operating Context
 
-People log activities as they happen, record a missed entry for yesterday directly from Today, and use Weeks to review or correct a particular day. Tracker history shows recent slots, notes, and extra occurrences together when the person remembers the activity but not the date. Patterns helps them see frequency and gaps over time. Inventory shows how much of a supply is left.
+People log activities as they happen, record a missed entry for yesterday directly from Today, and use Weeks to review or correct a particular day. Tracker history brings recent slots, notes, and extra occurrences together. When someone remembers only a detail, Journal searches across trackers and dates. They can see the rest of a matching day, correct an entry, and return to their results. Patterns helps them see frequency and gaps over time. Inventory shows how much of a supply is left.
 
 ## Capabilities and Constraints
 
 - Every tracking feature is free to use in a browser without an account. Once the app has downloaded, logging, review, inventory, and backups work offline.
 - Invited accounts add cross-device sync. Signing in opens a separate workspace. Moving local history into an account requires an explicit backup import.
 - Unknown means unrecorded. Skipped means the person deliberately recorded a skip. Conflicting edits stay visible until the person chooses a version.
+- Journal includes archived trackers and retired slots. Searches stay in the active view and out of shared links, backups, and sync.
 - People can export their history and check a saved backup against the active workspace. Device loss or clearing browser data can erase the browser's copy.
 
 ## Product Principles
@@ -37,4 +38,4 @@ People log activities as they happen, record a missed entry for yesterday direct
 
 ## Evidence on Hand
 
-The [README](README.md) describes the supported workflows and storage limits. The [local workspace scenarios](tests/browser/local.spec.ts) and [inventory scenarios](tests/browser/inventory.spec.ts) exercise those behaviors in the browser.
+The [README](README.md) describes the supported workflows and storage limits. The [local workspace scenarios](tests/browser/local.spec.ts), [journal scenarios](tests/browser/journal.spec.ts), and [inventory scenarios](tests/browser/inventory.spec.ts) exercise those behaviors in the browser.

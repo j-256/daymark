@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { extraRecords, trackerHistory } from "../src/client/history";
+import { activityHistory, extraRecords } from "../src/client/history";
 import { materialize, type Operation } from "../src/shared/model";
 
 const day = "2026-10-24";
@@ -52,7 +52,7 @@ it("orders history by recorded day and preserves notes and conflicts without inv
     value: { state, note, occurredAt: null },
   });
   const conflict = extra({ deleted: true });
-  const history = trackerHistory(
+  const history = activityHistory(
     materialize([
       extra(),
       conflict,

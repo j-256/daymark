@@ -2,7 +2,14 @@ import { useState } from "react";
 import { message } from "../client/api";
 import { formatQuantity, stockBalances } from "../client/inventory";
 import type { Daymark } from "../client/useDaymark";
-import type { Entry, ExtraEvent, RecordState, Tracker, Value } from "../shared/model";
+import {
+  type Entry,
+  type ExtraEvent,
+  type RecordState,
+  recordKey,
+  type Tracker,
+  type Value,
+} from "../shared/model";
 import { ErrorMessage, Sheet, StatusIcon } from "./ui";
 
 function describeValue(value: Value): string {
@@ -14,12 +21,14 @@ function describeValue(value: Value): string {
 }
 export function Conflicts({
   records,
+  preferredKey,
   trackers,
   daymark,
   close,
   notify,
 }: {
   records: RecordState[];
+  preferredKey?: string;
   trackers: Map<string, Tracker>;
   daymark: Daymark;
   close: () => void;
@@ -27,7 +36,8 @@ export function Conflicts({
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const conflict = records[0];
+  const conflict =
+    (preferredKey && records.find((record) => recordKey(record) === preferredKey)) || records[0];
   if (!conflict)
     return (
       <Sheet title="All conflicts resolved" close={close}>
