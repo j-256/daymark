@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { trackerHistory } from "../client/history";
+import { buildJournal } from "../client/journal";
 import type { Operation, RecordState, Tracker } from "../shared/model";
 import { Sheet, StatusIcon } from "./ui";
 
@@ -23,14 +23,7 @@ export function RecentHistory({
   review: () => void;
 }) {
   const [count, setCount] = useState(PAGE_SIZE);
-  const items = trackerHistory(records, trackerId);
-  const slots = new Map(tracker.slots.map((slot) => [slot.id, slot.name || "Any time"]));
-  for (const op of operations) {
-    if (op.kind !== "tracker" || op.key !== trackerId) continue;
-    for (const slot of (op.value as Tracker).slots) {
-      if (!slots.has(slot.id)) slots.set(slot.id, `${slot.name || "Any time"} / Retired slot`);
-    }
-  }
+  const items = buildJournal(records, operations, trackerId);
   return (
     <Sheet title={`Recent history / ${tracker.name}`} close={close}>
       {edit && (
@@ -43,8 +36,7 @@ export function RecentHistory({
         <article className="history-entry" key={`${item.day}/${item.key}`}>
           <div className="history-copy">
             <h3>
-              <time dateTime={item.day}>{item.day}</time> /{" "}
-              {item.slotId ? slots.get(item.slotId) || "Retired slot" : "Extra occurrence"}
+              <time dateTime={item.day}>{item.day}</time> / {item.slotLabel}
             </h3>
             <p className="history-state">
               <StatusIcon state={item.state} />

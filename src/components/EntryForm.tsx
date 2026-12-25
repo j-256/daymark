@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { message } from "../client/api";
 import { localInstants, savedInstant, type TimeChoice } from "../client/entry-time";
 import { consumptionFor, formatQuantity } from "../client/inventory";
@@ -23,6 +23,7 @@ export interface EntrySelection {
   value: Entry;
   parents: string[];
   extra?: boolean;
+  eventKey?: string;
   manageExtras?: boolean;
 }
 export function EntryForm({
@@ -38,9 +39,10 @@ export function EntryForm({
 }) {
   const [state, setState] = useState<Status>(selection.value.state);
   const [day, setDay] = useState(selection.day);
-  const extraOnly = Boolean(selection.extra || selection.manageExtras);
+  const extraOnly = Boolean(selection.extra || selection.manageExtras || selection.eventKey);
   const [addExtra, setAddExtra] = useState(false);
   const extra = extraOnly || addExtra;
+  const creatingExtra = extra && !selection.eventKey;
   const [time, setTime] = useState(
     selection.value.occurredAt
       ? new Date(selection.value.occurredAt).toTimeString().slice(0, 5)
@@ -50,18 +52,20 @@ export function EntryForm({
   const [timeChoice, setTimeChoice] = useState<TimeChoice>("earlier");
   let ambiguous = false;
   try {
-    ambiguous = (timeChanged || extra) && localInstants(day, time).length > 1;
+    ambiguous = (timeChanged || creatingExtra) && localInstants(day, time).length > 1;
   } catch {}
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(selection.value.note);
-  const records = materialize(daymark.operations);
-  const stockUse = consumptionFor(
+  const records = useMemo(() => materialize(daymark.operations), [daymark.operations]);
+  const inventory = consumptionFor(
     selection.tracker,
-    extra ? undefined : selection.value,
+    creatingExtra ? undefined : selection.value,
     extra || state === "confirmed",
   );
-  const supply = stockUse ? records.get(`inventory/${stockUse.itemId}`)?.heads[0].value : undefined;
+  const supply = inventory
+    ? records.get(`inventory/${inventory.itemId}`)?.heads[0].value
+    : undefined;
   const stockUnit = supply && "unit" in supply ? supply.unit : "units";
   const occurrences = [...records.values()].filter((record) => {
     const value = record.value as ExtraEvent | null;
@@ -101,15 +105,10 @@ export function EntryForm({
             try {
               const occurredAt = savedInstant(
                 selection.value.occurredAt,
-                timeChanged || extra,
+                timeChanged || creatingExtra,
                 day,
                 time,
                 timeChoice,
-              );
-              const inventory = consumptionFor(
-                selection.tracker,
-                extra ? undefined : selection.value,
-                extra || state === "confirmed",
               );
               if (extra) {
                 const value: ExtraEvent = {
@@ -120,7 +119,12 @@ export function EntryForm({
                   deleted: false,
                   ...(inventory ? { inventory } : {}),
                 };
-                await daymark.save("event", crypto.randomUUID(), value, []);
+                await daymark.save(
+                  "event",
+                  selection.eventKey ?? crypto.randomUUID(),
+                  value,
+                  selection.eventKey ? selection.parents : [],
+                );
               } else {
                 const key = entryKey(selection.trackerId, day, selection.slot.id);
                 await daymark.save(
@@ -135,7 +139,7 @@ export function EntryForm({
                   selection.parents,
                 );
               }
-              notify(extra ? "Extra occurrence logged" : "Entry saved");
+              notify(creatingExtra ? "Extra occurrence logged" : "Entry saved");
               close();
             } catch (e) {
               setError(message(e));
@@ -144,15 +148,17 @@ export function EntryForm({
             }
           }}
         >
-          <p className="muted">
-            {selection.slot.name || "Daily record"}
-            {selection.slot.time ? ` / ${selection.slot.time}` : ""}
-          </p>
+          {!extraOnly && (
+            <p className="muted">
+              {selection.slot.name || "Daily record"}
+              {selection.slot.time ? ` / ${selection.slot.time}` : ""}
+            </p>
+          )}
           <label>
             Date
             <input
               type="date"
-              readOnly={!extra}
+              readOnly={!creatingExtra}
               value={day}
               max={localDay()}
               min="1900-01-01"
@@ -216,18 +222,18 @@ export function EntryForm({
             </label>
           )}
           <p className="hint">Extra occurrences are separate from the scheduled slot.</p>
-          {stockUse && (
+          {inventory && (
             <p className="hint">
-              Stock use: {formatQuantity(stockUse.quantity)} {stockUnit}.
+              Stock use: {formatQuantity(inventory.quantity)} {stockUnit}.
             </p>
           )}
           <ErrorMessage text={error} />
           <button className="primary" type="submit" disabled={busy}>
-            {busy ? "Saving..." : extra ? "Log occurrence" : "Save entry"}
+            {busy ? "Saving..." : creatingExtra ? "Log occurrence" : "Save entry"}
           </button>
         </form>
       )}
-      {(selection.manageExtras || occurrences.length > 0) && (
+      {!selection.eventKey && (selection.manageExtras || occurrences.length > 0) && (
         <section className="settings-section" aria-label="Extra occurrences">
           <h3>Extra occurrences</h3>
           {!occurrences.length && <p className="hint">No extra logs for this date.</p>}

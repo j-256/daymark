@@ -3,6 +3,7 @@
 Daymark is a compact tracker for medications, chores, exercise, and home maintenance. It runs at [daymark.lasers.app](https://daymark.lasers.app) on Cloudflare Workers and D1.
 
 - Open a tracker name on Today to read its recent entries and notes across dates. Trackers also offers history for unpinned and archived items.
+- Search notes, tracker names, and slots across dates in [Journal](#journal), then open a matching day to see what else happened
 - Tap a Today status to confirm, with Undo for mistakes
 - Choose Record for yesterday on Today, then tap the slot you missed. Undo restores its previous state and linked stock. Select the slot name to edit its note or time.
 - Cycle weekly cells through unknown, confirmed, and skipped; open Details to choose a date and review slots, notes, and extra logs
@@ -22,15 +23,27 @@ Concurrent edits to different records merge automatically. Different edits to th
 
 ## First use
 
-Open Daymark and start adding trackers. No account is needed for Today, Weeks, Patterns, Inventory, or Settings. "On this device" identifies the local workspace. Install the PWA from your browser for a home-screen shortcut; keep the first visit online until the service worker has cached the complete app.
+Open Daymark and start adding trackers. No account is needed for Today, Weeks, Journal, Patterns, Inventory, or Settings. "On this device" identifies the local workspace. Install the PWA from your browser for a home-screen shortcut. Keep the first visit online until the service worker has cached the complete app.
 
-Main views keep their place in the URL: `#today`, `#weeks`, `#patterns`, `#inventory`, `#trackers`, and `#settings`. You can bookmark or share a view, reload it, and use browser Back and Forward, including offline after the app is cached. Empty or unknown fragments open Today. Signing in or out returns to Today and updates the URL; reopening an existing account preserves a direct link. URLs identify the view without containing tracker or account data.
+Main views keep their place in the URL with `#today`, `#weeks`, `#journal`, `#patterns`, `#inventory`, `#trackers`, and `#settings`. You can bookmark or share a view, reload it, and use browser Back and Forward, including offline after the app is cached. Empty or unknown fragments open Today. Signing in or out returns to Today and updates the URL. Reopening an existing account preserves a direct link. URLs identify the view without containing tracker or account data.
 
-The local workspace makes no account, configuration, or sync API requests. Logging, navigation, patterns, inventory, and backups run locally. Cached public navigation uses the app shell without fetching a new page. Browsers can still check for service-worker updates, and a changed release downloads a new shell; clearing or evicting the cache requires another download. Literal zero network traffic across every browser lifecycle is not guaranteed. See [MDN's service-worker lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers).
+The local workspace makes no account, configuration, or sync API requests. Logging, navigation, journal search, patterns, inventory, and backups run locally. Cached public navigation uses the app shell without fetching a new page. Browsers can still check for service-worker updates, and a changed release downloads a new shell. Clearing or evicting the cache requires another download. Literal zero network traffic across every browser lifecycle is not guaranteed. See [MDN's service-worker lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers).
 
 Online sync accounts are invite-only. Choose Sign in for sync if the owner has created an account for you. The owner uses [/admin](https://daymark.lasers.app/admin), protected by owner-only Cloudflare Access, to create accounts and share initial credentials privately. There is no invitation or password recovery email. Users can change passwords in Settings; the owner can reset passwords and deactivate accounts. Public self-registration is disabled by the server.
 
 Signing in opens that account's separate history. It never uploads the local workspace automatically. Signing out returns to the local workspace and preserves account history on the device. To move history, export a backup, open the destination workspace, enable "Import from another workspace" in Settings, and import the file. Imported history in an account is then eligible to sync.
+
+## Journal
+
+Open Journal to look through the active workspace, including unpinned and archived trackers. For example, searching for `garden basil` finds a note that mentions basil on a tracker called Garden. Each word can match the tracker name, slot, or note. Capitalization does not matter. Select a tracker or entry type to narrow the results. **With notes** includes notes on unknown slots. Cleared slots without a note and deleted extra logs stay out of the list.
+
+The calendar starts at the latest matching month. On a short screen, choose **Calendar** to open it. Dots under a date show one, two, or at least three matching entries. Use the arrows or the month menu to jump between months with matches. Select a marked date to focus on that day, or select it again to see its month. **All dates** removes the date restriction. **Clear filters** resets the search, tracker, entry type, and date.
+
+Choose **Show full day** beside a match to bring in other entries from that date. The original results carry a **Match** label. **Matches only** returns to the filtered list. Use **Show older entries** to read further back. The calendar and search cover the whole history even before you load more rows.
+
+Use **Edit** to correct a slot or the time and notes on an extra occurrence. Editing an extra keeps its recorded day and original stock use. **Review** opens the selected conflict. A disputed entry shows no single note or time until you choose a version.
+
+Search runs offline. Daymark adds only `#journal` to the URL. Leaving Journal or reloading resets the filters.
 
 ## Appearance and layout
 

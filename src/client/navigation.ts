@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 
-export const TABS = ["today", "weeks", "patterns", "inventory", "trackers", "settings"] as const;
+export const TABS = [
+  "today",
+  "weeks",
+  "journal",
+  "patterns",
+  "inventory",
+  "trackers",
+  "settings",
+] as const;
 export type Tab = (typeof TABS)[number];
 const DEFAULT_TAB: Tab = "today";
 
