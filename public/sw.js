@@ -61,3 +61,16 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const clients = await self.clients.matchAll({ type: "window" });
+      const app = clients.find((client) => new URL(client.url).pathname === "/");
+      if (!app) return self.clients.openWindow("/#today");
+      app.postMessage("daymark:today");
+      await app.focus();
+    })(),
+  );
+});

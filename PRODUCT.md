@@ -25,9 +25,10 @@ People log activities as they happen, record a missed entry for yesterday direct
 ## Capabilities and Constraints
 
 - Every tracking feature is free to use in a browser without an account. Once the app has downloaded, logging, review, inventory, and backups work offline.
-- Daymark Preview installs alongside Daymark for testing. It has its own on-device workspace, with no accounts or sync. Use sample data only.
+- Daymark Preview installs alongside Daymark for testing. It has its own on-device workspace, with no accounts or sync. Reminder settings stay on the device. Preview can display test notifications on demand. Scheduled delivery is disabled. Use sample data only.
 - Invited accounts add cross-device sync. Signing in opens a separate workspace. Moving local history into an account requires an explicit backup import.
 - Unknown means unrecorded. Skipped means the person deliberately recorded a skip. Conflicting edits stay visible until the person chooses a version.
+- Optional reminders work without an account. People choose a time, cadence, and lock-screen detail level for each reminder on a tracker or slot. A reminder opens Today and never records an activity. Reminders run independently of completion and pause on archive. The active workspace schedules delivery on this device. Reminders keep repeating in the last saved time zone without periodic app visits. Opening Daymark online updates the time zone after travel. Web Push needs a connection and an active subscription and can arrive late or fail.
 - Archiving keeps a tracker's history and past stock deductions. People can undo an archive or restore trackers later. Selection works on one list at a time and can be narrowed by category.
 - Permanent deletion requires confirmation and removes the selected trackers and their full history. People review any increase in linked stock before confirming. Local deletion works offline. Account deletion requires a connection and takes precedence over unsynced edits on other devices when they reconnect. Saved backup files and other workspaces remain separate.
 - Journal includes archived trackers and retired slots. Searches stay in the active view and out of shared links, backups, and sync.

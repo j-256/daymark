@@ -10,6 +10,11 @@
       "name": "0002_operations.sql",
       "sha256": "00e153d24fd893726dd368d90a8e3f0a6003232430a7284cad6855f48eaa21be",
       "mode": "manual"
+    },
+    {
+      "name": "0003_push_schedules.sql",
+      "sha256": "5a330ac517597237e379924b853b8de676c59e93e02ce1f2dd55e626c42bfe77",
+      "mode": "automatic"
     }
   ]
 }

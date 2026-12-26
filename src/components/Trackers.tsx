@@ -1,9 +1,11 @@
-import { ArrowDown, ArrowUp, History, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, BellRing, History, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { MoveDirection } from "../client/ordering";
 import type { Daymark } from "../client/useDaymark";
+import type { Reminders } from "../client/useReminders";
 import type { Operation } from "../shared/model";
 import { EraseTrackers } from "./EraseTrackers";
+import { ReminderSheet } from "./Reminders";
 import type { TrackerItem } from "./TrackerForm";
 
 function Description({ item }: { item: TrackerItem }) {
@@ -20,6 +22,7 @@ function Description({ item }: { item: TrackerItem }) {
 }
 
 export function Trackers({
+  reminders,
   items,
   archived,
   add,
@@ -31,6 +34,7 @@ export function Trackers({
   daymark,
   notify,
 }: {
+  reminders: Reminders;
   items: TrackerItem[];
   archived: boolean;
   add: () => void;
@@ -42,6 +46,8 @@ export function Trackers({
   daymark: Daymark;
   notify: (text: string) => void;
 }) {
+  const [reminderId, setReminderId] = useState<string>();
+  const target = items.find((item) => item.id === reminderId);
   const [reordering, setReordering] = useState(false);
   const [selection, setSelection] = useState<Set<string> | null>(null);
   const [category, setCategory] = useState<string | null>(null);
@@ -227,6 +233,21 @@ export function Trackers({
                     </>
                   ) : (
                     <>
+                      {!archived && (
+                        <button
+                          type="button"
+                          className="icon-button"
+                          aria-label={`Reminders for ${name}`}
+                          disabled={busy}
+                          onClick={() => setReminderId(id)}
+                        >
+                          {reminders.rules.some((rule) => rule.trackerId === id) ? (
+                            <BellRing />
+                          ) : (
+                            <Bell />
+                          )}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="icon-button"
@@ -261,6 +282,9 @@ export function Trackers({
           );
         })}
       </ol>
+      {target && (
+        <ReminderSheet item={target} reminders={reminders} close={() => setReminderId(undefined)} />
+      )}
       {review && (
         <EraseTrackers
           daymark={daymark}

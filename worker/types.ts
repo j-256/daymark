@@ -8,6 +8,8 @@ export interface Env {
   ACCESS_ISSUER: string;
   ACCESS_AUDIENCE: string;
   ADMIN_ACCESS_AUDIENCE: string;
+  PUSH_LIMIT?: RateLimit;
+  VAPID_JWK?: string;
   BUILD_ID?: string;
 }
 export interface Account {

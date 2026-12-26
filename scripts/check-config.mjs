@@ -12,6 +12,8 @@ if (args.length === 1 && ["-h", "--help"].includes(args[0])) {
 } else {
   try {
     const config = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
+    assert.deepEqual(config.triggers.crons, ["* * * * *"]);
+    assert.ok(config.ratelimits.some((limit) => limit.name === "PUSH_LIMIT"));
     assert.equal(config.name, "daymark");
     assert.equal(config.workers_dev, false);
     assert.equal(config.preview_urls, false);
@@ -23,7 +25,7 @@ if (args.length === 1 && ["-h", "--help"].includes(args[0])) {
     for (const key of ["ACCESS_AUDIENCE", "ADMIN_ACCESS_AUDIENCE"])
       assert.match(config.vars[key], /^[a-f0-9]{64}$/);
     assert.notEqual(config.vars.ACCESS_AUDIENCE, config.vars.ADMIN_ACCESS_AUDIENCE);
-    for (const key of ["AUTH_SECRET", "OWNER_EMAIL"])
+    for (const key of ["AUTH_SECRET", "OWNER_EMAIL", "VAPID_JWK"])
       assert.equal(config.vars[key], undefined, `${key} belongs in Worker secrets`);
     assert.equal(config.d1_databases[0].binding, "DB");
     assert.match(config.d1_databases[0].database_id, /^[a-f0-9-]{36}$/);

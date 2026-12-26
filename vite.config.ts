@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { build, defineConfig } from "vite";
 
 const previewShell = "daymark-preview.html";
 
@@ -53,7 +53,7 @@ export default defineConfig({
     {
       name: "daymark-offline-shell",
       apply: "build",
-      writeBundle({ dir }) {
+      async writeBundle({ dir }) {
         if (!dir) throw new Error("Missing offline shell directory");
         const files: string[] = [];
         const walk = (directory: string, prefix = "") => {
@@ -70,7 +70,23 @@ export default defineConfig({
         };
         walk(dir);
         files.sort();
-        const workerSource = readFileSync("public/sw.js", "utf8");
+        const push = await build({
+          configFile: false,
+          publicDir: false,
+          logLevel: "silent",
+          build: {
+            write: false,
+            lib: { entry: "src/push-worker.js", formats: ["iife"], name: "DaymarkPush" },
+          },
+        });
+        const output = Array.isArray(push) ? push[0] : push;
+        if (
+          !("output" in output) ||
+          output.output.length !== 1 ||
+          output.output[0].type !== "chunk"
+        )
+          throw new Error("Expected a single push worker script");
+        const workerSource = `${readFileSync("public/sw.js", "utf8")}\n${output.output[0].code}`;
         const hash = createHash("sha256").update(workerSource);
         for (const file of files) {
           hash.update(file);
