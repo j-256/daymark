@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { build } from "vite";
+import { ORIGIN } from "./origin";
 
 const entry = `
 import React from 'react';
@@ -59,7 +60,7 @@ test("resumes same-account sync and withholds previous history while another acc
   await page.route("**/harness", (route) =>
     route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' }),
   );
-  await page.goto("http://localhost:5184/harness");
+  await page.goto(`${ORIGIN}/harness`);
   await page.evaluate(() =>
     localStorage.setItem(
       "daymark-last-account-v1",
