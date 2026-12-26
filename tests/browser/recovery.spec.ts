@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { stockBalances } from "../../src/client/inventory";
 import { materialize, type Operation, type Tracker } from "../../src/shared/model";
+import { ORIGIN } from "./origin";
 
 async function settings(page: Page) {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
@@ -288,7 +289,7 @@ test("abandons a delayed import when signing out to a different workspace", asyn
   request,
 }) => {
   const password = "local-browser-test-password-123!";
-  const headers = { Origin: "http://localhost:5184" };
+  const headers = { Origin: ORIGIN };
   if ((await (await request.get("/api/admin/bootstrap")).json()).setupRequired)
     expect(
       (

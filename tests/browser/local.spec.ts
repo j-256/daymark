@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { ORIGIN } from "./origin";
 
 async function settings(page: Page) {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
@@ -240,7 +241,7 @@ test("keeps local and invited account history separate until an explicit backup 
   request,
 }) => {
   const password = "local-browser-test-password-123!";
-  const headers = { Origin: "http://localhost:5184" };
+  const headers = { Origin: ORIGIN };
   if ((await (await request.get("/api/admin/bootstrap")).json()).setupRequired)
     expect(
       (

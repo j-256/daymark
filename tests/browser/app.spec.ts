@@ -7,9 +7,9 @@ import {
   test,
 } from "@playwright/test";
 import { materialize, type Operation, type Tracker } from "../../src/shared/model";
+import { ORIGIN } from "./origin";
 
 const PASSWORD = "local-browser-test-password-123!";
-const ORIGIN = "http://localhost:5184";
 const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

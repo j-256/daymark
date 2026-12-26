@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { ORIGIN } from "./origin";
 
-const ORIGIN = "http://localhost:5184";
 const PASSWORD = "local-browser-test-password-123!";
 async function signIn(page: Page, request: APIRequestContext) {
   const status = await request.get("/api/admin/bootstrap");
