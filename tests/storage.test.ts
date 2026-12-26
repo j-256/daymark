@@ -1,8 +1,9 @@
 import "fake-indexeddb/auto";
 import { openDB } from "idb";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { openStore, type Store } from "../src/client/storage";
+import { LOCAL_WORKSPACE_ID, openStore, type Store } from "../src/client/storage";
 import { SyncEngine } from "../src/client/sync";
+import { trackerDigest } from "../src/shared/erasure";
 import { type Entry, materialize } from "../src/shared/model";
 
 const stores: Store[] = [];
@@ -135,7 +136,144 @@ describe("durable account storage", () => {
   });
 });
 
+const routine = {
+  name: "Routine",
+  category: "",
+  slots: [{ id: "default", name: "", time: "" }],
+  schedule: "daily" as const,
+  weekdays: [],
+  pinned: true,
+  archived: false,
+  order: 0,
+};
+it("erases only the reviewed local history and rejects stale actions and backups", async () => {
+  const s = await store(LOCAL_WORKSPACE_ID);
+  const a = await s.write("tracker", "test", routine);
+  const b = await s.write("entry", key, empty);
+  await s.write("entry", key, { ...empty, state: "confirmed" });
+  await s.write("event", "extra", {
+    trackerId: "test",
+    day: "2026-10-24",
+    note: "Old",
+    occurredAt: null,
+    deleted: true,
+  });
+  const stale = await s.list();
+  const retained = await s.write("tracker", "test-long", routine);
+  await expect(s.eraseLocal(["test"], stale)).rejects.toThrow(/changed/);
+  const backup = await s.backup();
+  await s.checkBackup(backup);
+  await s.eraseLocal(["test"], backup.operations);
+  const other = await store(LOCAL_WORKSPACE_ID);
+  expect((await other.backup()).operations).toEqual([retained]);
+  expect((await other.recovery()).checkedAt).toBe(0);
+  await expect(other.write("entry", key, empty, [b.id])).rejects.toThrow(/deleted/);
+  await expect(other.writeBatch([retained, a])).rejects.toThrow(/deleted/);
+  await expect(other.checkBackup(backup)).rejects.toThrow(/deleted/);
+  await expect(other.importBackup(backup)).rejects.toThrow(/deleted/);
+  const { integrity: _, ...foreign } = backup;
+  await expect(
+    other.importBackup({ ...foreign, accountId: "other" }, { allowDifferentWorkspace: true }),
+  ).rejects.toThrow(/deleted/);
+  expect(await s.list()).toEqual([retained]);
+});
+
+it("purges a legacy copy and offline work before uploading surviving changes", async () => {
+  const s = await store();
+  const a = await s.write("tracker", "test", routine);
+  const keep = await s.write("tracker", "other", routine);
+  const legacy = await openDB(`daymark-v1-${s.accountId}`, 1);
+  await legacy.put("operations", { id: a.id, operation: a, pending: true });
+  const event = await s.write("event", "old", {
+    trackerId: "test",
+    day: "2026-10-24",
+    note: "Old",
+    occurredAt: null,
+    deleted: false,
+  });
+  const child = {
+    ...event,
+    id: crypto.randomUUID(),
+    parents: [event.id],
+    value: { ...event.value, trackerId: "other", note: "Keep" },
+  };
+  await legacy.put("operations", { id: child.id, operation: child, pending: true });
+  const erasures = [{ seq: 4, digest: trackerDigest(s.accountId, "test") }];
+  const uploaded: string[] = [];
+  const engine = new SyncEngine(s, async (_path, init) => {
+    if (init?.method === "POST") {
+      const { operations } = JSON.parse(String(init.body));
+      uploaded.push(...operations.map((op: { id: string }) => op.id));
+      return Response.json({ acknowledged: uploaded });
+    }
+    return Response.json({
+      operations: [],
+      erasures: (await s.cursor()) ? [] : erasures,
+      cursor: 4,
+      hasMore: false,
+    });
+  });
+  await engine.run();
+  expect(uploaded.sort()).toEqual([keep.id, child.id].sort());
+  expect((await s.list()).find((op) => op.id === child.id)?.parents).toEqual([]);
+  expect(await legacy.get("operations", a.id)).toBeUndefined();
+  await legacy.put("operations", { id: a.id, operation: a, pending: true });
+  expect(await s.pending()).toEqual([]);
+  expect(await legacy.get("operations", a.id)).toBeUndefined();
+  legacy.close();
+});
+
 describe("sync protocol", () => {
+  const emptyPage = { operations: [], erasures: [], cursor: 0, hasMore: false };
+  it("refuses to upload or advance the cursor if the deletion list is missing", async () => {
+    const s = await store();
+    const edit = await s.write("entry", key, empty);
+    const methods: string[] = [];
+    const engine = new SyncEngine(s, async (_input, init) => {
+      methods.push(init?.method ?? "GET");
+      return Response.json({ operations: [], cursor: 0, hasMore: false });
+    });
+    await expect(engine.run()).rejects.toThrow(/invalid sync page/);
+    expect(methods).toEqual(["GET"]);
+    expect(await s.cursor()).toBe(0);
+    expect(await s.pending()).toEqual([edit]);
+  });
+  it("rolls back a marker, purge, and cursor together on an invalid page", async () => {
+    const s = await store();
+    const item = await s.write("tracker", "test", routine);
+    const erasures = [{ seq: 1, digest: trackerDigest(s.accountId, "test") }];
+    await expect(s.mergeRemote([{ seq: 2, operation: item }], 2, erasures)).rejects.toThrow(
+      /deleted/,
+    );
+    expect(await s.cursor()).toBe(0);
+    expect(await s.hasErased(["test"])).toBe(false);
+    expect(await s.pending()).toEqual([item]);
+  });
+  it("resumes a mixed upload after a deletion races the initial pull", async () => {
+    const s = await store();
+    const a = await s.write("tracker", "test", routine);
+    const b = await s.write("tracker", "other", routine);
+    const uploads: string[][] = [];
+    const engine = new SyncEngine(s, async (_path, init) => {
+      if (init?.method === "POST") {
+        const { operations } = JSON.parse(String(init.body));
+        uploads.push(operations.map((op: { id: string }) => op.id));
+        if (uploads.length === 1)
+          return Response.json({ error: "operation_conflict" }, { status: 409 });
+        return Response.json({ acknowledged: [b.id] });
+      }
+      const cursor = uploads.length ? 1 : 0;
+      const erasures =
+        cursor && !(await s.cursor())
+          ? [{ seq: 1, digest: trackerDigest(s.accountId, "test") }]
+          : [];
+      return Response.json({ operations: [], erasures, cursor, hasMore: false });
+    });
+    await engine.run();
+    expect(uploads).toEqual([[a.id, b.id].sort(), [b.id]]);
+    expect(await s.list()).toEqual([b]);
+    expect(engine.state.status).toBe("synced");
+  });
   it("resumes immediately when a local write arrives during a pull", async () => {
     const s = await store();
     let inserted = false;
@@ -151,7 +289,7 @@ describe("sync protocol", () => {
         await s.write("entry", key, empty);
         void engine.run();
       }
-      return Response.json({ operations: [], cursor: 0, hasMore: false });
+      return Response.json(emptyPage);
     });
     await engine.run();
     expect(await s.pending()).toEqual([]);
@@ -160,10 +298,11 @@ describe("sync protocol", () => {
   it("keeps every pending edit when upload fails", async () => {
     const s = await store();
     const edit = await s.write("entry", key, empty);
-    const engine = new SyncEngine(s, async () => {
+    const engine = new SyncEngine(s, async (_input, init) => {
+      if (init?.method !== "POST") return Response.json(emptyPage);
       throw new TypeError("network unavailable");
     });
-    await expect(engine.run()).rejects.toThrow();
+    await expect(engine.run()).rejects.toThrow(/network unavailable/);
     expect(await s.pending()).toEqual([edit]);
   });
   it("requires JSON authentication and preserves pending work through login redirects", async () => {
@@ -181,10 +320,10 @@ describe("sync protocol", () => {
   it("does not acknowledge edits absent from the upload response", async () => {
     const s = await store();
     const edit = await s.write("entry", key, empty);
-    const engine = new SyncEngine(s, async () =>
-      Response.json({ acknowledged: [crypto.randomUUID()] }),
+    const engine = new SyncEngine(s, async (_input, init) =>
+      Response.json(init?.method === "POST" ? { acknowledged: [crypto.randomUUID()] } : emptyPage),
     );
-    await expect(engine.run()).rejects.toThrow();
+    await expect(engine.run()).rejects.toThrow(/invalid acknowledgement/);
     expect(await s.pending()).toEqual([edit]);
   });
   it("uploads parents before their children and sends the bound account identity", async () => {
@@ -199,7 +338,7 @@ describe("sync protocol", () => {
         calls.push(...body.operations.map((op: { id: string }) => op.id));
         return Response.json({ acknowledged: body.operations.map((op: { id: string }) => op.id) });
       }
-      return Response.json({ operations: [], cursor: 0, hasMore: false });
+      return Response.json(emptyPage);
     });
     await engine.run();
     expect(calls).toEqual([a.id, b.id]);
@@ -208,9 +347,7 @@ describe("sync protocol", () => {
   });
   it("rejects a non-advancing page instead of looping forever", async () => {
     const s = await store();
-    const engine = new SyncEngine(s, async () =>
-      Response.json({ operations: [], cursor: 0, hasMore: true }),
-    );
+    const engine = new SyncEngine(s, async () => Response.json({ ...emptyPage, hasMore: true }));
     await expect(engine.run()).rejects.toThrow();
   });
 });

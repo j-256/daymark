@@ -27,6 +27,8 @@ People log activities as they happen, record a missed entry for yesterday direct
 - Every tracking feature is free to use in a browser without an account. Once the app has downloaded, logging, review, inventory, and backups work offline.
 - Invited accounts add cross-device sync. Signing in opens a separate workspace. Moving local history into an account requires an explicit backup import.
 - Unknown means unrecorded. Skipped means the person deliberately recorded a skip. Conflicting edits stay visible until the person chooses a version.
+- Archiving keeps a tracker's history and past stock deductions. People can undo an archive or restore trackers later. Selection works on one list at a time and can be narrowed by category.
+- Permanent deletion requires confirmation and removes the selected trackers and their full history. People review any increase in linked stock before confirming. Local deletion works offline. Account deletion requires a connection and takes precedence over unsynced edits on other devices when they reconnect. Saved backup files and other workspaces remain separate.
 - Journal includes archived trackers and retired slots. Searches stay in the active view and out of shared links, backups, and sync.
 - People can export their history and check a saved backup against the active workspace. Device loss or clearing browser data can erase the browser's copy.
 

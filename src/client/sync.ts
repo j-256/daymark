@@ -1,3 +1,4 @@
+import { ERASE_PATH, type Erasure } from "../shared/erasure";
 import { type Operation, SYNC_PROTOCOL, SYNC_PROTOCOL_HEADER } from "../shared/model";
 import { LIMITS } from "../shared/validation";
 import type { RemoteOperation, Store } from "./storage";
@@ -14,6 +15,7 @@ class SyncFailure extends Error {
   constructor(
     message: string,
     readonly auth = false,
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -61,6 +63,7 @@ export class SyncEngine {
       throw new SyncFailure(
         typeof data.message === "string" ? data.message : "Sync failed. Local changes are saved.",
         data.error === "account_changed",
+        typeof data.error === "string" ? data.error : undefined,
       );
     return data;
   }
@@ -79,11 +82,66 @@ export class SyncEngine {
     });
     return this.current;
   }
+  async erase(ids: string[], snapshot: Operation[]) {
+    await this.run();
+    if (this.state.status !== "synced" || this.abort.signal.aborted)
+      throw new Error("Finish syncing before deleting trackers.");
+    const cursor = await this.store.reviewCursor(ids, snapshot);
+    try {
+      await this.request(ERASE_PATH, { trackerIds: ids, cursor });
+    } catch (error) {
+      if (error instanceof SyncFailure && (error.auth || error.code === "review_changed")) {
+        void this.run().catch(() => {});
+        throw error;
+      }
+      // A lost response can follow a committed deletion. Check the stream before reporting it
+    }
+    try {
+      await this.run();
+      if (await this.store.hasErased(ids)) return;
+    } catch {}
+    throw new Error("Deletion could not be verified. Sync again before retrying.");
+  }
+  private async pull() {
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const before = await this.store.cursor();
+      const data = await this.request(`/api/sync?cursor=${before}`);
+      const erasures = data.erasures;
+      if (
+        !Array.isArray(data.operations) ||
+        !Array.isArray(erasures) ||
+        typeof data.cursor !== "number" ||
+        typeof data.hasMore !== "boolean" ||
+        data.cursor < before ||
+        (data.hasMore && data.cursor === before)
+      )
+        throw new SyncFailure("The server returned an invalid sync page");
+      const seq = [...data.operations, ...erasures].map((row) => row.seq);
+      if (
+        seq.some((value) => value <= before) ||
+        new Set(seq).size !== seq.length ||
+        Math.max(before, ...seq) !== data.cursor
+      )
+        throw new SyncFailure("The server returned an invalid sync page");
+      if (seq.length)
+        await this.store.mergeRemote(
+          data.operations as RemoteOperation[],
+          data.cursor,
+          erasures as Erasure[],
+        );
+      if (!data.hasMore) return true;
+    }
+    return false;
+  }
   private async perform(): Promise<void> {
     if (this.abort.signal.aborted) return;
     this.set({ status: "syncing", message: "" });
     try {
-      let remaining = false;
+      if (!(await this.pull())) {
+        this.set({ status: "syncing", pending: (await this.store.pending()).length });
+        return;
+      }
+      let uploaded = false;
       for (let index = 0; index < MAX_UPLOADS; index++) {
         const pending = await this.store.pending();
         if (!pending.length) break;
@@ -100,7 +158,17 @@ export class SyncEngine {
           throw new SyncFailure(
             "A local edit exceeds the upload limit. Export a backup before changing it.",
           );
-        const result = await this.request("/api/sync", { operations: batch });
+        let result: Record<string, unknown>;
+        try {
+          result = await this.request("/api/sync", { operations: batch });
+        } catch (error) {
+          if (!(error instanceof SyncFailure) || error.code !== "operation_conflict") throw error;
+          // A deletion can commit between our pull and the first upload
+          if (!(await this.pull())) return;
+          const remaining = new Set((await this.store.pending()).map((op) => op.id));
+          if (batch.some((op) => !remaining.has(op.id))) continue;
+          throw error;
+        }
         const expected = new Set(batch.map((op) => op.id));
         if (
           !Array.isArray(result.acknowledged) ||
@@ -112,23 +180,9 @@ export class SyncEngine {
           );
         await this.store.acknowledge(result.acknowledged as string[]);
         await this.refreshPending();
-        if (index === MAX_UPLOADS - 1) remaining = true;
+        uploaded = true;
       }
-      for (let page = 0; page < MAX_PAGES; page++) {
-        const before = await this.store.cursor();
-        const data = await this.request(`/api/sync?cursor=${before}`);
-        if (
-          !Array.isArray(data.operations) ||
-          typeof data.cursor !== "number" ||
-          typeof data.hasMore !== "boolean" ||
-          data.cursor < before ||
-          (data.hasMore && (data.cursor === before || !data.operations.length))
-        )
-          throw new SyncFailure("The server returned an invalid sync page");
-        await this.store.mergeRemote(data.operations as RemoteOperation[], data.cursor);
-        if (!data.hasMore) break;
-        if (page === MAX_PAGES - 1) remaining = true;
-      }
+      const remaining = uploaded && !(await this.pull());
       const pending = (await this.store.pending()).length;
       this.set({
         status: remaining || pending ? "syncing" : "synced",

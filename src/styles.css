@@ -817,7 +817,8 @@ legend {
   box-shadow: 0 3px 18px var(--shadow);
 }
 .toast button {
-  min-height: 36px;
+  min-height: 44px;
+  margin-block: -4px;
   padding: 4px 6px;
   margin-left: auto;
   border: 0;
@@ -1216,12 +1217,82 @@ details[open] summary::before {
   padding: 0;
   margin: 0;
 }
-.reorder-toggle {
-  margin-left: auto;
+.tracker-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tracker-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.tracker-heading .tracker-actions {
+  gap: 4px;
+}
+.tracker-heading .text-button,
+.tracker-row .text-button,
+.tracker-selection button {
   font-size: 12px;
 }
-.page-title > .reorder-toggle + .text-button {
-  margin-left: 0;
+.tracker-row .check-label {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 8px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.tracker-row:has(:checked) {
+  background: var(--pale);
+}
+.tracker-selection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  padding-block: 4px 8px;
+  z-index: 2;
+}
+.tracker-selection select {
+  flex: 1 1 200px;
+}
+.tracker-selection .tracker-actions {
+  flex: 1 1 296px;
+}
+.tracker-selection .secondary {
+  padding-inline: 10px;
+}
+.tracker-selection .text-button {
+  margin-right: auto;
+}
+.delete-button {
+  color: var(--danger);
+}
+.primary.delete-button {
+  background: var(--danger);
+  color: var(--surface);
+}
+.erase-review {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.erase-review ul {
+  max-height: 25dvh;
+  overflow-y: auto;
+  padding-inline-start: 20px;
+  font-weight: 550;
+  margin: 0;
+}
+.erase-review li .muted {
+  font-weight: 400;
+  font-size: 12px;
+}
+.erase-review .tracker-actions {
+  justify-content: flex-end;
 }
 
 .legend {

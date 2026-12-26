@@ -169,6 +169,17 @@ export function useDaymark() {
     if (signedIn.id === previousWorkspace && activeAccount.current === signedIn.id)
       void engine.current?.run().catch(() => {});
   };
+  const eraseTrackers = async (ids: string[], snapshot: Operation[]) => {
+    const target = readyStore();
+    if (target.accountId === LOCAL_WORKSPACE_ID) await target.eraseLocal(ids, snapshot);
+    else {
+      const syncer = engine.current;
+      if (!online || !syncer || sync.status === "auth")
+        throw new Error("Sign in and sync before deleting account history.");
+      await syncer.erase(ids, snapshot);
+    }
+    await refresh(target);
+  };
   const signOut = async () => {
     sessionRequest.current++;
     await api("/api/auth/sign-out", {});
@@ -192,6 +203,7 @@ export function useDaymark() {
     setFailure,
     save,
     saveBatch,
+    eraseTrackers,
     signIn,
     signOut,
     synchronize: () => engine.current?.run(),

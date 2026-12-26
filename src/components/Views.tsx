@@ -1,17 +1,5 @@
-import {
-  Archive,
-  ArrowDown,
-  ArrowUp,
-  ChevronLeft,
-  ChevronRight,
-  History,
-  MoreHorizontal,
-  Plus,
-  RotateCcw,
-  StickyNote,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, History, Plus, StickyNote } from "lucide-react";
 import { useState } from "react";
-import type { MoveDirection } from "../client/ordering";
 import {
   completionsByTracker,
   dayDistance,
@@ -29,7 +17,6 @@ import {
   weekStart,
 } from "../shared/model";
 import type { EntrySelection } from "./EntryForm";
-import type { TrackerItem } from "./TrackerForm";
 import { StatusButton, StatusIcon } from "./ui";
 
 export interface TrackerRow {
@@ -106,10 +93,14 @@ export function Today({
   edit,
   review,
   add,
+  hasArchived,
+  manageTrackers,
   history,
   recordYesterday,
 }: Common & {
   add: () => void;
+  hasArchived: boolean;
+  manageTrackers: (archived: boolean) => void;
   recordYesterday: () => void;
   history: (row: TrackerRow, day: string) => void;
 }) {
@@ -138,20 +129,41 @@ export function Today({
           })}
         </span>
       </div>
-      <div className="summary">
-        <strong>
-          {confirmed}/{scheduled.length}
-        </strong>
-        <span>scheduled slots confirmed</span>
-      </div>
+      {scheduled.length > 0 && (
+        <div className="summary">
+          <strong>
+            {confirmed}/{scheduled.length}
+          </strong>
+          <span>scheduled slots confirmed</span>
+        </div>
+      )}
       {!pinned.length && (
         <div className="empty">
-          <h2>Start with one tracker</h2>
-          <p>Track medications, chores, or workouts.</p>
-          <button type="button" className="primary" onClick={add}>
-            <Plus />
-            Add tracker
-          </button>
+          {rows.length ? (
+            <h2>No trackers pinned here</h2>
+          ) : hasArchived ? (
+            <h2>No active trackers</h2>
+          ) : (
+            <>
+              <h2>Start with one tracker</h2>
+              <p>Track medications, chores, or workouts.</p>
+            </>
+          )}
+          <div className="tracker-actions">
+            <button type="button" className="primary" onClick={add}>
+              <Plus />
+              Add tracker
+            </button>
+            {(rows.length > 0 || hasArchived) && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => manageTrackers(!rows.length)}
+              >
+                {rows.length ? "Manage trackers" : "View archived trackers"}
+              </button>
+            )}
+          </div>
         </div>
       )}
       <div className="quick-list">
@@ -221,7 +233,9 @@ export function Today({
           </button>
         </div>
       )}
-      <p className="hint">Unknown is unrecorded. Skipped is an explicit choice.</p>
+      {pinned.length > 0 && (
+        <p className="hint">Unknown is unrecorded. Skipped is an explicit choice.</p>
+      )}
     </>
   );
 }
@@ -404,123 +418,6 @@ export function Weeks({
         );
       })}
       <p className="hint">Tap a mark to change its status. Select a date for Details.</p>
-    </>
-  );
-}
-
-export function Trackers({
-  items,
-  archived,
-  add,
-  edit,
-  update,
-  move,
-  moving,
-  history,
-}: {
-  items: TrackerItem[];
-  archived: boolean;
-  add: () => void;
-  edit: (item: TrackerItem) => void;
-  update: (item: TrackerItem, patch: Partial<Tracker>) => Promise<void>;
-  move: (id: string, direction: MoveDirection) => Promise<void>;
-  moving: boolean;
-  history: (id: string) => void;
-}) {
-  const [reordering, setReordering] = useState(false);
-  return (
-    <>
-      <div className="page-title">
-        <h1>{archived ? "Archived" : "Trackers"}</h1>
-        {(items.length > 1 || reordering) && (
-          <button
-            className="text-button reorder-toggle"
-            type="button"
-            aria-label={reordering ? "Done reordering" : "Reorder trackers"}
-            aria-pressed={reordering}
-            disabled={moving}
-            onClick={() => setReordering((value) => !value)}
-          >
-            {reordering ? "Done" : "Reorder"}
-          </button>
-        )}
-        <button type="button" className="text-button" onClick={add}>
-          <Plus />
-          Add tracker
-        </button>
-      </div>
-      {!items.length && (
-        <p className="empty">
-          {archived
-            ? "No archived trackers."
-            : "Add your first tracker. You can change its schedule and time slots later."}
-        </p>
-      )}
-      <ol className="tracker-list" aria-busy={moving}>
-        {items.map((item, index) => (
-          <li className="tracker-row" key={item.id}>
-            <button type="button" className="item-copy" onClick={() => edit(item)}>
-              <span className="item-name">{item.value.name}</span>
-              <span className="item-meta">
-                {item.value.category} / {item.value.slots.length} slot
-                {item.value.slots.length === 1 ? "" : "s"} /{" "}
-                {item.value.schedule === "interval"
-                  ? `Every ${item.value.intervalDays} days after completion`
-                  : item.value.schedule}
-              </span>
-            </button>
-            {reordering ? (
-              <>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Move ${item.value.name} up`}
-                  disabled={moving || index === 0}
-                  onClick={() => void move(item.id, "up")}
-                >
-                  <ArrowUp />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Move ${item.value.name} down`}
-                  disabled={moving || index === items.length - 1}
-                  onClick={() => void move(item.id, "down")}
-                >
-                  <ArrowDown />
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Recent history for ${item.value.name}`}
-                  onClick={() => history(item.id)}
-                >
-                  <History />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`${archived ? "Restore" : "Archive"} ${item.value.name}`}
-                  onClick={() => void update(item, { archived: !archived })}
-                >
-                  {archived ? <RotateCcw /> : <Archive />}
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Edit ${item.value.name}`}
-                  onClick={() => edit(item)}
-                >
-                  <MoreHorizontal />
-                </button>
-              </>
-            )}
-          </li>
-        ))}
-      </ol>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { ERASE_PATH } from "../src/shared/erasure";
 import { ValidationError } from "../src/shared/validation";
 import { adminRoute } from "./accounts";
 import { accessEmail, account, createAuth } from "./auth";
@@ -48,7 +49,7 @@ export default {
           registrationOpen: false,
           build: env.BUILD_ID ?? "development",
         });
-      else if (path === "/api/sync") {
+      else if (path === "/api/sync" || path === ERASE_PATH) {
         const user = await account(request, env);
         if (request.headers.get("X-Daymark-Account") !== user.id)
           throw new HttpError(
@@ -122,7 +123,9 @@ export default {
             ? "admin"
             : path.startsWith("/api/auth/")
               ? "auth"
-              : ["/api/config", "/api/session", "/api/sync", "/api/health"].includes(path)
+              : ["/api/config", "/api/session", "/api/sync", ERASE_PATH, "/api/health"].includes(
+                    path,
+                  )
                 ? path
                 : "unknown",
           status: response.status,
