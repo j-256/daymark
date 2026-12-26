@@ -145,7 +145,7 @@
         ]
       },
       "danger": {
-        "displayName": "Error text",
+        "displayName": "Errors and permanent deletion",
         "role": "feedback",
         "tonalRamp": [
           "oklch(15% 0.0691 27.8)",
@@ -299,7 +299,7 @@
         ]
       },
       "danger-dark": {
-        "displayName": "Error text (dark)",
+        "displayName": "Errors and permanent deletion (dark)",
         "role": "feedback",
         "tonalRamp": [
           "oklch(15% 0.0449 24.7)",

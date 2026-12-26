@@ -62,6 +62,36 @@ async function refill(page: Page, amount: string) {
 const quick = (page: Page) =>
   page.locator(".log-row").filter({ hasText: "Test dose" }).locator(".status-button");
 
+test("requires review of the exact inventory change before permanent deletion", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await addMedication(page);
+  await page.getByRole("button", { name: "Add tracker", exact: true }).first().click();
+  await page.getByLabel("Tracker name", { exact: true }).fill("Test dose");
+  await page
+    .getByRole("combobox", { name: "Inventory item", exact: true })
+    .selectOption({ label: "Test medication" });
+  await page.getByLabel("Quantity per occurrence", { exact: true }).fill("1.5");
+  await page.getByRole("button", { name: "Save tracker", exact: true }).click();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await quick(page).click();
+  await page.getByRole("button", { name: "Trackers", exact: true }).click();
+  await page.getByRole("button", { name: "Archive Test dose" }).click();
+  await page.getByLabel("Show archived trackers").check();
+  await page.getByRole("button", { name: "Delete Test dose" }).click();
+  const confirm = page.getByRole("button", { name: "Delete permanently" });
+  await expect(confirm).toBeDisabled();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Test medication increases from 3.5 to 5 tablets",
+  );
+  await page.getByRole("dialog").getByRole("checkbox").check();
+  await confirm.click();
+  await expect(page.locator(".tracker-row")).toHaveCount(0);
+  await inventory(page);
+  await expect(page.locator(".stock-quantity")).toHaveText("5 tablets left");
+});
+
 test("tracks refills, fractional doses, Undo and note-only edits", async ({ page, request }) => {
   await signIn(page, await account(request));
   await addMedication(page);
@@ -160,7 +190,7 @@ test("gives recovery guidance for an incomplete inventory backup", async ({ page
       headers: {
         "Content-Type": "application/json",
         "X-Daymark-Account": account.id,
-        "X-Daymark-Sync": "3",
+        "X-Daymark-Sync": "4",
       },
       body: JSON.stringify({
         operations: [

@@ -35,6 +35,7 @@ import { RecentHistory } from "./components/RecentHistory";
 import { RecoveryNotice } from "./components/Recovery";
 import { Settings, type Theme } from "./components/Settings";
 import { TrackerForm, type TrackerItem } from "./components/TrackerForm";
+import { Trackers } from "./components/Trackers";
 import { ErrorMessage, Sheet, StatusButton } from "./components/ui";
 import {
   entryRecord,
@@ -42,7 +43,6 @@ import {
   statusFor,
   Today,
   type TrackerRow,
-  Trackers,
   Weeks,
 } from "./components/Views";
 import {
@@ -80,7 +80,7 @@ export function App() {
   const [archived, setArchived] = useState(false);
   const [category, setCategory] = useState("");
   const [busy, setBusy] = useState("");
-  const [orderingBusy, setOrderingBusy] = useState(false);
+  const [trackersBusy, setTrackersBusy] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const records = useMemo(() => materialize(daymark.operations), [daymark.operations]);
   const balances = useMemo(() => stockBalances(daymark.operations), [daymark.operations]);
@@ -98,8 +98,11 @@ export function App() {
     }))
     .sort((a, b) => a.value.order - b.value.order || a.value.name.localeCompare(b.value.name));
   const activeTrackers = allTrackers.filter((item) => !item.value.archived);
+  const activeCategory = activeTrackers.some((item) => item.value.category === category)
+    ? category
+    : "";
   const visibleTrackers = activeTrackers.filter(
-    (item) => !category || item.value.category === category,
+    (item) => !activeCategory || item.value.category === activeCategory,
   );
   const rows: TrackerRow[] = visibleTrackers.flatMap((item) =>
     item.value.slots.map((slot) => ({ trackerId: item.id, tracker: item.value, slot })),
@@ -158,6 +161,13 @@ export function App() {
     setLogin(false);
   }, []);
   useEffect(() => {
+    const missing = (id: string) => !records.has(`tracker/${id}`);
+    if (trackerEdit && trackerEdit !== "new" && missing(trackerEdit.id)) setTrackerEdit(null);
+    if (entryEdit && missing(entryEdit.trackerId)) setEntryEdit(null);
+    if (recent && missing(recent.trackerId)) setRecent(null);
+    if (history && missing(history.trackerId)) setHistory(null);
+  }, [records, trackerEdit, entryEdit, recent, history]);
+  useEffect(() => {
     if (previousTab.current !== tab) {
       previousTab.current = tab;
       closePanels();
@@ -168,6 +178,7 @@ export function App() {
     closePanels();
     setToast(null);
     setCategory("");
+    setArchived(false);
     if (previousAccount.current !== daymark.account?.id) {
       previousAccount.current = daymark.account?.id;
       navigate("today", { replace: true });
@@ -178,7 +189,7 @@ export function App() {
     const timer = setTimeout(() => setToast(null), 6000);
     return () => clearTimeout(timer);
   }, [toast]);
-  const notify = (text: string) => setToast({ text });
+  const notify = (text: string, undo?: Toast["undo"]) => setToast({ text, undo });
   const recovery = useRecovery(daymark, notify);
   const mark = async (row: TrackerRow, day: string, cycle: boolean) => {
     const key = entryKey(row.trackerId, day, row.slot.id);
@@ -220,7 +231,6 @@ export function App() {
         text: `${row.tracker.name}${day === localDay() ? "" : ` / ${day}`}: ${next}`,
         undo: async () => {
           await daymark.save("entry", key, previous, [op.id]);
-          setToast(null);
         },
       });
     } catch (e) {
@@ -233,16 +243,39 @@ export function App() {
     if (value.extra) setExtraPicker(true);
     else setEntryEdit(value);
   };
-  const updateTracker = async (item: TrackerItem, patch: Partial<Tracker>) => {
+  const changeArchive = async (items: TrackerItem[], archive: boolean) => {
+    if (trackersBusy || !items.length) return false;
+    setTrackersBusy(true);
     try {
-      await daymark.save("tracker", item.id, { ...item.value, ...patch }, item.parents);
-      notify(patch.archived ? "Tracker archived. History is preserved." : "Tracker updated");
+      const edits = await daymark.saveBatch(
+        items.map((item) => ({
+          kind: "tracker",
+          key: item.id,
+          value: { ...item.value, archived: archive },
+          parents: item.parents,
+        })),
+      );
+      const count = items.length === 1 ? "Tracker" : `${items.length} trackers`;
+      notify(`${count} ${archive ? "archived" : "restored"}`, async () => {
+        await daymark.saveBatch(
+          edits.map((edit, index) => ({
+            kind: "tracker",
+            key: edit.key,
+            value: items[index].value,
+            parents: [edit.id],
+          })),
+        );
+      });
+      return true;
     } catch (e) {
-      notify(message(e));
+      notify(`Not saved: ${message(e)}`);
+      return false;
+    } finally {
+      setTrackersBusy(false);
     }
   };
   const moveTracker = async (id: string, direction: MoveDirection) => {
-    if (orderingBusy) return;
+    if (trackersBusy) return;
     const changes = reorderChanges(
       allTrackers.filter((item) => item.value.archived === archived),
       id,
@@ -250,14 +283,14 @@ export function App() {
     );
     if (!changes.length) return;
     const name = allTrackers.find((item) => item.id === id)?.value.name ?? "Tracker";
-    setOrderingBusy(true);
+    setTrackersBusy(true);
     try {
       await daymark.saveBatch(changes);
       notify(`${name} moved ${direction}`);
     } catch (error) {
       notify(`Order not saved: ${message(error)}`);
     } finally {
-      setOrderingBusy(false);
+      setTrackersBusy(false);
     }
   };
   const syncLabel = !daymark.online
@@ -381,7 +414,7 @@ export function App() {
                   <div className="filter-row">
                     <select
                       aria-label="Filter category"
-                      value={category}
+                      value={activeCategory}
                       onChange={(event) => setCategory(event.target.value)}
                     >
                       <option value="">All categories</option>
@@ -410,6 +443,11 @@ export function App() {
               {tab === "today" && (
                 <Today
                   {...common}
+                  hasArchived={activeTrackers.length < allTrackers.length}
+                  manageTrackers={(showArchived) => {
+                    setArchived(showArchived);
+                    navigate("trackers");
+                  }}
                   recordYesterday={() => setYesterday(shiftDay(localDay(), -1))}
                   history={(row, day) =>
                     setRecent({ trackerId: row.trackerId, slotId: row.slot.id, day })
@@ -438,14 +476,17 @@ export function App() {
               {tab === "trackers" && (
                 <>
                   <Trackers
+                    key={archived ? "archived" : "active"}
+                    daymark={daymark}
+                    notify={notify}
                     items={allTrackers.filter((item) => item.value.archived === archived)}
                     archived={archived}
                     add={() => setTrackerEdit("new")}
                     edit={setTrackerEdit}
-                    update={updateTracker}
+                    changeArchive={changeArchive}
                     move={moveTracker}
                     history={(trackerId) => setRecent({ trackerId })}
-                    moving={orderingBusy}
+                    busy={trackersBusy}
                   />
                   <label className="check-label">
                     <input
@@ -501,7 +542,10 @@ export function App() {
           {toast.undo && (
             <button
               type="button"
-              onClick={() => void toast.undo?.().catch((e) => notify(message(e)))}
+              onClick={() => {
+                setToast(null);
+                void toast.undo?.().catch((e) => notify(message(e)));
+              }}
             >
               Undo
             </button>

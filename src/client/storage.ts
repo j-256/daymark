@@ -1,4 +1,5 @@
-import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from "idb";
+import { type Erasure, trackerDigest, trackerIds, trackerOwner } from "../shared/erasure";
 import { canonical, type Kind, type Operation, operation, type Value } from "../shared/model";
 import { validateOperation } from "../shared/validation";
 import { type Backup, causalOrder, createBackup, validateBackup } from "./backup";
@@ -40,6 +41,40 @@ export interface RemoteOperation {
 }
 const STORAGE_PREFIX = "daymark-v2-";
 const LEGACY_STORAGE_PREFIX = "daymark-v1-";
+const ERASED = "erased/";
+const DELETED = "This history contains a permanently deleted tracker and cannot be restored here.";
+const CHANGED = "History changed. Review the selection again.";
+const noRemovals = () => false;
+type Transaction = IDBPTransaction<Schema, ("operations" | "meta")[], "readwrite">;
+
+function checkEvents(operations: Operation[], selected?: Set<string>) {
+  const events = new Map<string, string>();
+  for (const op of operations) {
+    if (op.kind !== "event") continue;
+    const id = trackerOwner(op) as string;
+    const old = events.get(op.key);
+    if (old && old !== id && (!selected || selected.has(old) || selected.has(id)))
+      throw new Error("An extra log belongs to multiple trackers. Review its history first.");
+    events.set(op.key, id);
+  }
+}
+
+// Pending legacy events could change owners. Keep surviving edits without invalid parents
+async function purge(tx: Transaction, rows: Stored[], removed: (op: Operation) => boolean) {
+  const store = tx.objectStore("operations");
+  const deleted = new Set(rows.filter((row) => removed(row.operation)).map((row) => row.id));
+  if (!deleted.size) return rows;
+  for (const id of deleted) await store.delete(id);
+  const survivors = rows.filter((row) => !deleted.has(row.id));
+  for (const row of survivors) {
+    if (!row.pending || row.operation.kind !== "event") continue;
+    const parents = row.operation.parents.filter((id) => !deleted.has(id));
+    if (parents.length === row.operation.parents.length) continue;
+    row.operation = { ...row.operation, parents };
+    await store.put(row);
+  }
+  return survivors;
+}
 
 export class Store {
   private importingLegacy?: Promise<void>;
@@ -63,31 +98,103 @@ export class Store {
     for (const fn of this.listeners) fn();
     if (broadcast) this.channel?.postMessage({ changed: true });
   }
+  private async transaction<T>(run: (tx: Transaction) => Promise<T>, db = this.db): Promise<T> {
+    const tx = db.transaction(["operations", "meta"], "readwrite");
+    try {
+      const result = await run(tx);
+      await tx.done;
+      return result;
+    } catch (error) {
+      try {
+        tx.abort();
+      } catch {}
+      await tx.done.catch(() => {});
+      throw error;
+    }
+  }
+  private async removed(tx: Transaction) {
+    const keys = new Set(
+      await tx.objectStore("meta").getAllKeys(IDBKeyRange.bound(ERASED, `${ERASED}\uffff`)),
+    );
+    const cache = new Map<string, boolean>();
+    if (!keys.size) return noRemovals;
+    return (op: Operation) => {
+      const id = trackerOwner(op);
+      if (!id) return false;
+      if (!cache.has(id)) cache.set(id, keys.has(ERASED + trackerDigest(this.accountId, id)));
+      return cache.get(id) === true;
+    };
+  }
+  private async applyErasure(tx: Transaction, digests: string[]) {
+    const meta = tx.objectStore("meta");
+    for (const digest of digests) await meta.put(1, ERASED + digest);
+    for (const key of Object.values(RECOVERY_KEYS)) await meta.delete(key);
+    await purge(tx, await tx.objectStore("operations").getAll(), await this.removed(tx));
+  }
+  private async review(tx: Transaction, ids: string[], snapshot: Operation[]) {
+    const rows = await tx.objectStore("operations").getAll();
+    if (rows.length !== snapshot.length || rows.some((row, i) => row.id !== snapshot[i].id))
+      throw new Error(CHANGED);
+    const trackers = new Set(snapshot.filter((op) => op.kind === "tracker").map((op) => op.key));
+    if (!ids.every((id) => trackers.has(id))) throw new Error(CHANGED);
+    checkEvents(snapshot, new Set(ids));
+    if (this.accountId !== LOCAL_WORKSPACE_ID && rows.some((row) => row.pending))
+      throw new Error("Sync your changes before deleting trackers.");
+    return (await tx.objectStore("meta").get("cursor")) ?? 0;
+  }
+  async reviewCursor(ids: string[], snapshot: Operation[]) {
+    await this.importLegacy();
+    return this.transaction((tx) => this.review(tx, trackerIds(ids), snapshot));
+  }
+  async eraseLocal(ids: string[], snapshot: Operation[]) {
+    if (this.accountId !== LOCAL_WORKSPACE_ID)
+      throw new Error("Sign in and sync to delete account history.");
+    await this.importLegacy();
+    await this.transaction(async (tx) => {
+      await this.review(tx, trackerIds(ids), snapshot);
+      await this.applyErasure(
+        tx,
+        ids.map((id) => trackerDigest(this.accountId, id)),
+      );
+    });
+    this.notify();
+    await this.importLegacy();
+  }
   private async importLegacy(): Promise<void> {
     if (!this.legacy) return;
     if (this.importingLegacy) return this.importingLegacy;
     this.importingLegacy = (async () => {
       const source = await this.legacy?.getAll("operations");
       if (!source?.length) return;
-      const rows = source.map((row) => ({ ...row, operation: validateOperation(row.operation) }));
-      const tx = this.db.transaction("operations", "readwrite");
-      try {
+      const removed = await this.transaction(async (tx) => {
+        const removed = await this.removed(tx);
+        const store = tx.objectStore("operations");
+        const rows = source.map((row) => ({ ...row, operation: validateOperation(row.operation) }));
+        const deleted = new Set(rows.filter((row) => removed(row.operation)).map((row) => row.id));
+        const legacyIds = new Set(rows.map((row) => row.id));
         for (const row of rows) {
-          const existing = await tx.store.get(row.id);
+          if (deleted.has(row.id)) continue;
+          if (removed !== noRemovals && row.pending && row.operation.kind === "event") {
+            const parents = [];
+            for (const id of row.operation.parents) {
+              if (!deleted.has(id) && (legacyIds.has(id) || (await store.getKey(id))))
+                parents.push(id);
+            }
+            row.operation.parents = parents;
+          }
+          const existing = await store.get(row.id);
           if (existing && canonical(existing.operation) !== canonical(row.operation))
             throw new Error(
               "Operation ID collision in older browser storage. Export backups before clearing storage.",
             );
-          if (!existing) await tx.store.put(row);
+          if (!existing) await store.put(row);
         }
-        await tx.done;
-      } catch (error) {
-        try {
-          tx.abort();
-        } catch {}
-        await tx.done.catch(() => {});
-        throw error;
-      }
+        return deleted.size ? removed : undefined;
+      });
+      if (removed)
+        await this.transaction(async (tx) => {
+          await purge(tx, await tx.objectStore("operations").getAll(), removed);
+        }, this.legacy);
     })();
     try {
       await this.importingLegacy;
@@ -95,18 +202,29 @@ export class Store {
       this.importingLegacy = undefined;
     }
   }
-  async list(): Promise<Operation[]> {
+  private async rows() {
     await this.importLegacy();
-    return (await this.db.getAll("operations")).map((row) => row.operation);
+    return this.transaction(async (tx) =>
+      purge(tx, await tx.objectStore("operations").getAll(), await this.removed(tx)),
+    );
+  }
+  async list(): Promise<Operation[]> {
+    return (await this.rows()).map((row) => row.operation);
   }
   async pending(): Promise<Operation[]> {
-    await this.importLegacy();
     return causalOrder(
-      (await this.db.getAll("operations")).filter((row) => row.pending).map((row) => row.operation),
+      (await this.rows()).filter((row) => row.pending).map((row) => row.operation),
     );
   }
   async cursor(): Promise<number> {
     return (await this.db.get("meta", "cursor")) ?? 0;
+  }
+  async hasErased(ids: string[]) {
+    const meta = this.db.transaction("meta").store;
+    const results = await Promise.all(
+      ids.map((id) => meta.get(ERASED + trackerDigest(this.accountId, id))),
+    );
+    return results.every(Boolean);
   }
   async write(
     kind: Kind,
@@ -114,19 +232,27 @@ export class Store {
     value: Value,
     observedParents?: string[],
   ): Promise<Operation> {
-    const tx = this.db.transaction("operations", "readwrite");
-    const rows = await tx.store.getAll();
-    const op = validateOperation({
-      ...operation(
-        rows.map((row) => row.operation),
-        kind,
-        key,
-        value,
-      ),
-      ...(observedParents ? { parents: observedParents } : {}),
+    const op = await this.transaction(async (tx) => {
+      const store = tx.objectStore("operations");
+      const rows = await store.getAll();
+      const op = validateOperation({
+        ...operation(
+          rows.map((row) => row.operation),
+          kind,
+          key,
+          value,
+        ),
+        ...(observedParents ? { parents: observedParents } : {}),
+      });
+      if ((await this.removed(tx))(op)) throw new Error(DELETED);
+      if (op.kind === "event")
+        checkEvents([
+          ...rows.filter((row) => row.operation.key === op.key).map((row) => row.operation),
+          op,
+        ]);
+      await store.put({ id: op.id, operation: op, pending: true });
+      return op;
     });
-    await tx.store.put({ id: op.id, operation: op, pending: true });
-    await tx.done;
     this.notify();
     return op;
   }
@@ -143,17 +269,13 @@ export class Store {
       }),
     );
     if (!operations.length) return [];
-    const tx = this.db.transaction("operations", "readwrite");
-    try {
-      for (const op of operations) await tx.store.put({ id: op.id, operation: op, pending: true });
-      await tx.done;
-    } catch (error) {
-      try {
-        tx.abort();
-      } catch {}
-      await tx.done.catch(() => {});
-      throw error;
-    }
+    await this.transaction(async (tx) => {
+      if (operations.some(await this.removed(tx))) throw new Error(DELETED);
+      const store = tx.objectStore("operations");
+      if (operations.some((op) => op.kind === "event"))
+        checkEvents([...(await store.getAll()).map((row) => row.operation), ...operations]);
+      for (const op of operations) await store.put({ id: op.id, operation: op, pending: true });
+    });
     this.notify();
     return operations;
   }
@@ -166,7 +288,11 @@ export class Store {
     await tx.done;
     this.notify();
   }
-  async mergeRemote(rows: RemoteOperation[], cursor: number): Promise<void> {
+  async mergeRemote(
+    rows: RemoteOperation[],
+    cursor: number,
+    erasures: Erasure[] = [],
+  ): Promise<void> {
     const validated = rows.map((row) => ({
       seq: row.seq,
       operation: validateOperation(row.operation),
@@ -174,14 +300,24 @@ export class Store {
     if (
       !Number.isSafeInteger(cursor) ||
       cursor < 0 ||
-      validated.some((row) => !Number.isSafeInteger(row.seq) || row.seq < 1 || row.seq > cursor)
+      !Array.isArray(erasures) ||
+      erasures.some((e) => typeof e.digest !== "string" || !/^[a-f0-9]{64}$/.test(e.digest)) ||
+      [...validated, ...erasures].some(
+        (row) => !Number.isSafeInteger(row.seq) || row.seq < 1 || row.seq > cursor,
+      )
     )
       throw new Error("Invalid sync page");
-    const tx = this.db.transaction(["operations", "meta"], "readwrite");
-    try {
+    await this.transaction(async (tx) => {
       const previousCursor = (await tx.objectStore("meta").get("cursor")) ?? 0;
       if (cursor < previousCursor) throw new Error("Sync cursor moved backwards");
+      if (erasures.length)
+        await this.applyErasure(
+          tx,
+          erasures.map((e) => e.digest),
+        );
+      const removed = await this.removed(tx);
       for (const row of validated) {
+        if (removed(row.operation)) throw new Error(DELETED);
         const old = await tx.objectStore("operations").get(row.operation.id);
         if (old && canonical(old.operation) !== canonical(row.operation))
           throw new Error("Operation ID collision");
@@ -190,13 +326,9 @@ export class Store {
           .put({ id: row.operation.id, operation: row.operation, pending: false });
       }
       await tx.objectStore("meta").put(cursor, "cursor");
-      await tx.done;
-    } catch (error) {
-      tx.abort();
-      await tx.done.catch(() => {});
-      throw error;
-    }
+    });
     this.notify();
+    if (erasures.length) await this.importLegacy();
   }
   async backup(): Promise<Backup> {
     return createBackup(this.accountId, await this.list());
@@ -238,6 +370,7 @@ export class Store {
     let missing = 0;
     let recorded = false;
     try {
+      if (backup.operations.some(await this.removed(tx))) throw new Error(DELETED);
       const rows = await tx.objectStore("operations").getAll();
       total = rows.length;
       for (const row of rows) {
@@ -280,10 +413,11 @@ export class Store {
     if (backup.accountId !== this.accountId && options.allowDifferentWorkspace !== true)
       throw new Error("This backup belongs to another workspace or uses an unsupported format");
     const imported = backup.operations;
-    const tx = this.db.transaction("operations", "readwrite");
-    let added = 0;
-    try {
-      const existing = await tx.store.getAll();
+    const added = await this.transaction(async (tx) => {
+      if (imported.some(await this.removed(tx))) throw new Error(DELETED);
+      const store = tx.objectStore("operations");
+      const existing = await store.getAll();
+      let added = 0;
       const existingIds = new Set(existing.map((row) => row.id));
       const byId = new Map(existing.map((row) => [row.id, row]));
       for (const op of imported) {
@@ -295,17 +429,12 @@ export class Store {
           added++;
         }
       }
-      causalOrder(
-        [...byId.values()].map((row) => row.operation),
-        new Set(byId.keys()),
-      );
-      for (const row of byId.values()) if (!existingIds.has(row.id)) await tx.store.put(row);
-      await tx.done;
-    } catch (error) {
-      tx.abort();
-      await tx.done.catch(() => {});
-      throw error;
-    }
+      const operations = [...byId.values()].map((row) => row.operation);
+      checkEvents(operations);
+      causalOrder(operations, new Set(byId.keys()));
+      for (const row of byId.values()) if (!existingIds.has(row.id)) await store.put(row);
+      return added;
+    });
     this.notify();
     return added;
   }

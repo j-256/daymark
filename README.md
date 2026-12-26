@@ -8,6 +8,7 @@ Daymark is a compact tracker for medications, chores, exercise, and home mainten
 - Choose Record for yesterday on Today, then tap the slot you missed. Undo restores its previous state and linked stock. Select the slot name to edit its note or time.
 - Cycle weekly cells through unknown, confirmed, and skipped; open Details to choose a date and review slots, notes, and extra logs
 - Give a tracker separate named slots, such as morning and evening; log additional occurrences separately
+- [Archive or permanently delete trackers](#removing-trackers) individually or by category
 - Use Trackers > Reorder to move items up or down; changes save offline and sync across devices. Weekly chores stay complete for their week
 - Choose Repeat after completion for chores such as watering a plant. Today shows when the tracker is next due, counted in calendar days from its last confirmed slot or extra occurrence. The first occurrence is due immediately.
 - Explore 7, 28, or 90 days of patterns, per-slot counts, and average gaps within the selected range
@@ -32,6 +33,16 @@ The local workspace makes no account, configuration, or sync API requests. Loggi
 Online sync accounts are invite-only. Choose Sign in for sync if the owner has created an account for you. The owner uses [/admin](https://daymark.lasers.app/admin), protected by owner-only Cloudflare Access, to create accounts and share initial credentials privately. There is no invitation or password recovery email. Users can change passwords in Settings; the owner can reset passwords and deactivate accounts. Public self-registration is disabled by the server.
 
 Signing in opens that account's separate history. It never uploads the local workspace automatically. Signing out returns to the local workspace and preserves account history on the device. To move history, export a backup, open the destination workspace, enable "Import from another workspace" in Settings, and import the file. Imported history in an account is then eligible to sync.
+
+## Removing trackers
+
+Open **Trackers**. Choose **Archive** to take a tracker off the active list and keep its history in Journal. Undo reverses the change. You can also choose **Show archived trackers** and **Restore** later. Undo after adding a tracker sends it to the archive.
+
+Use the trash icon to review a permanent deletion. For a group, choose **Select**, optionally filter by category, and tap the rows or **Select all**. Choose **Delete** and review the names, entry count, and any changes to linked inventory. **Delete permanently** removes the trackers, all their entries, notes, extra logs, and previous edits. Removing recorded consumption increases the displayed stock count. Independent stock changes and inventory items stay in place.
+
+Deletion cannot be undone. On this device, it works offline and applies only to this browser's local workspace. In a synced account, sign in and connect first. Other devices remove their copies, including any unsynced edits to the deleted trackers, when they next sync. Offline copies can remain until then. Changes to other trackers still sync.
+
+Deletion leaves downloaded backups and other workspaces alone. A workspace that knows about a deletion rejects a backup containing that tracker. Export a new backup after cleanup. A fresh local workspace without that record can import an old file. See [deployment and recovery](docs/deployment.md#permanent-deletion) for provider retention and restore precautions.
 
 ## Journal
 
@@ -102,6 +113,6 @@ To keep a recovery copy, choose Export backup, save the file in a backed-up fold
 
 New exports include a SHA-256 integrity check; old unsigned backups remain readable. Integrity metadata detects altered files and does not encrypt private history. Normal checking and importing support files up to 20 MB and 50,000 operations. If an export exceeds these limits, Download raw history preserves the complete file for assisted recovery; that file cannot be checked or imported through the normal controls. See the [restore rehearsal](docs/deployment.md#personal-restore-rehearsal) before depending on a device for daily use.
 
-The server retains an append-only activity history. Archiving a tracker and removing a slot preserve its history. V1 has no activity reminders, push notifications, shared trackers, automatic pruning, or scheduled backup export. Backup reminders appear only inside the app. Times are displayed in the viewing device's local time; the recorded calendar day stays fixed. Editing notes preserves the original instant, and changing an ambiguous daylight-saving time offers a choice between its first and second occurrence.
+The server appends edits to activity history until someone explicitly deletes the tracker. Archiving a tracker and removing a slot preserve its history. V1 has no activity reminders, push notifications, shared trackers, automatic pruning, or scheduled backup export. Backup reminders appear only inside the app. Times are displayed in the viewing device's local time; the recorded calendar day stays fixed. Editing notes preserves the original instant, and changing an ambiguous daylight-saving time offers a choice between its first and second occurrence.
 
 See [deployment, recovery, security boundaries, and Cloudflare Free-plan assessment](docs/deployment.md). Licensed under [AGPL-3.0-only](LICENSE).

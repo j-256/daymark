@@ -11,6 +11,131 @@ async function tracker(page: Page, name: string) {
   await expect(page.locator(".log-row").filter({ hasText: name })).toBeVisible();
 }
 
+test("undoes a new tracker on Today and restores it from the archive", async ({ page }) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await tracker(page, "Eye drops");
+  await button("Undo").click();
+  await expect(page.locator(".log-row")).toHaveCount(0);
+  await button("View archived trackers").click();
+  await expect(button("Restore Eye drops")).toHaveText("Restore");
+  await button("Restore Eye drops").click();
+  await button("Today").click();
+  await expect(page.locator(".log-row")).toContainText("Eye drops");
+  await button("Trackers").click();
+  await page.getByLabel("Show archived trackers").uncheck();
+  await expect(button("Archive Eye drops")).toHaveText("Archive");
+  await button("Archive Eye drops").click();
+  await expect(page.locator(".tracker-row")).toHaveCount(0);
+  await button("Undo").click();
+  await expect(page.locator(".tracker-row")).toContainText("Eye drops");
+});
+
+test("archives a selection offline and undoes the entire batch without losing entries", async ({
+  page,
+  context,
+}) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const rows = page.locator(".tracker-row .item-name");
+  const names = ["Eye drops", "Change sheets", "Workout"];
+  await page.goto("/");
+  for (const name of names) await tracker(page, name);
+  await page.locator(".log-row").first().locator(".status-button").click();
+  await expect(page.locator(".status-button").first()).toHaveAttribute("data-state", "confirmed");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  await button("Trackers").click();
+  await button("Select trackers").click();
+  await button("Select all").click();
+  await button("Cancel").click();
+  await expect(rows).toHaveText(names);
+  await button("Select trackers").click();
+  await expect(button("Archive selected")).toBeDisabled();
+  await button("Select all").click();
+  await page.getByRole("checkbox", { name: "Select Change sheets" }).uncheck();
+  await button("Archive 2").click();
+  await expect(rows).toHaveText(["Change sheets"]);
+  await button("Undo").click();
+  await expect(rows).toHaveText(names);
+  await button("Today").click();
+  await expect(page.locator(".status-button").first()).toHaveAttribute("data-state", "confirmed");
+  await button("Trackers").click();
+  await button("Select trackers").click();
+  await button("Select all").click();
+  await button("Archive 3").click();
+  await expect(rows).toHaveCount(0);
+  await page.reload();
+  await page.getByLabel("Show archived trackers").check();
+  await expect(rows).toHaveText(names);
+  await button("Select trackers").click();
+  await button("Select all").click();
+  await button("Restore 3").click();
+  await expect(rows).toHaveCount(0);
+  await button("Today").click();
+  await expect(page.locator(".status-button").first()).toHaveAttribute("data-state", "confirmed");
+});
+
+test("archiving the final tracker in a category leaves other trackers visible", async ({
+  page,
+}) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await tracker(page, "Workout");
+  await button("Add tracker").first().click();
+  await page.getByLabel("Tracker name", { exact: true }).fill("Eye drops");
+  await page.getByLabel("Category", { exact: true }).fill("Health");
+  await button("Save tracker").click();
+  await page.getByLabel("Filter category").selectOption("Health");
+  await button("Trackers").click();
+  await button("Archive Eye drops").click();
+  await expect(page.locator(".tracker-row .item-name")).toHaveText(["Workout"]);
+  await button("Today").click();
+  await expect(page.locator(".log-row")).toContainText("Workout");
+});
+
+test("deletes only the selected category and its journal offline after confirmation", async ({
+  page,
+  context,
+}) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/")) requests.push(request.url());
+  });
+  await page.goto("/");
+  await tracker(page, "Workout");
+  for (const name of ["Laundry", "Vacuum"]) {
+    await button("Add tracker").first().click();
+    await page.getByLabel("Tracker name", { exact: true }).fill(name);
+    await page.getByLabel("Category", { exact: true }).fill("Home");
+    await button("Save tracker").click();
+    await page.locator(".log-row").filter({ hasText: name }).locator(".status-button").click();
+  }
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  await button("Trackers").click();
+  await button("Delete Laundry").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator(".tracker-row")).toHaveCount(3);
+  await button("Select trackers").click();
+  await page.getByLabel("Select by category").selectOption({ label: "Home" });
+  await button("Select all").click();
+  await button("Delete 2").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("2 entries");
+  await expect(dialog).not.toContainText("Workout");
+  await button("Delete permanently").click();
+  await expect(page.locator(".tracker-row .item-name")).toHaveText(["Workout"]);
+  await expect(button("Undo")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".tracker-row .item-name")).toHaveText(["Workout"]);
+  await button("Journal").click();
+  await expect(page.locator("main")).not.toContainText(/Laundry|Vacuum/);
+  expect(requests).toEqual([]);
+});
+
 test("local tracking makes no API calls on startup, writes, idle, focus, or reconnect", async ({
   page,
 }) => {

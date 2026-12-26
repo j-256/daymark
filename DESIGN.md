@@ -156,7 +156,7 @@ Daymark is quiet and matter-of-fact. A person checking a routine can read the it
 
 **Paper** fills the scrolling workspace. The header, bottom tabs, inventory cards, and dialogs use the surface color. Ink carries names and headings. Muted text carries dates, slot details, and captions. Fine dividing lines separate rows.
 
-**Attention amber** identifies a conflict, a low supply, or a recovery notice. Error messages use danger text. The dark theme retains these roles and uses lighter foregrounds on dark surfaces. Dark primary buttons use the on-primary-dark ink on the lighter check green. The live panel's tonal strips illustrate the hues. The named swatches are the colors used by the app.
+**Attention amber** identifies a conflict, a low supply, or a recovery notice. Danger identifies errors and permanent deletion. Use it for the Delete label in a selection and for the final confirmation button with contrasting surface text. The dark theme retains these roles and uses lighter foregrounds on dark surfaces. Dark primary buttons use the on-primary-dark ink on the lighter check green. The live panel's tonal strips illustrate the hues. The named swatches are the colors used by the app.
 
 **The Status Mark Rule.** Give each recorded state its own symbol. Use color to reinforce the distinction. Unknown is an open circle, confirmed a check, skipped a minus, and conflict a warning triangle.
 
@@ -183,6 +183,7 @@ Controls have small corner radii. A Today mark is a 32px rounded square centered
 ## Components
 
 - **Tracker row.** The name opens details. The separate status control records the occurrence. A note marker or extra count can sit beneath a weekly mark.
+- **Tracker management.** Keep the tracker name, history, Archive or Restore, and trash action separate. During selection, replace row actions with a full-width checkbox label and a pale background for selected rows. Keep the selection controls visible while scrolling. Show the affected names and consequences in a sheet before permanent deletion.
 - **Actions and fields.** Use the solid primary button for the form's commit action, the outlined secondary for supporting actions, and green text actions for details. Fields use a paper fill, a thin border, and 16px entry text. Keyboard focus uses a 2px green outline offset by 2px.
 - **Workspace indicator.** A small icon and short label identify the workspace or sync state in the top bar. A spinning sync icon stops rotating when reduced motion is requested.
 - **Navigation.** Give each destination an equal share of the bottom bar. Stack its icon over the label. Keep the system's bottom safe area below the controls.

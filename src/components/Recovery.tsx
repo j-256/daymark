@@ -158,7 +158,7 @@ export function RecoverySettings({ controls }: { controls: RecoveryControls }) {
       </label>
       <p className="hint">
         Backups contain trackers, inventory, and complete activity history. Imports merge without
-        replacing edits. Imported account history becomes eligible to sync.
+        replacing edits. Offline imports can show trackers deleted elsewhere until the next sync.
       </p>
       <ErrorMessage text={controls.error} />
     </section>

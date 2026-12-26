@@ -115,6 +115,59 @@ test("retains offline edits across reload and merges another device's records", 
   await b.context.close();
 });
 
+test("deletion reaches an offline device before it can re-upload erased entries", async ({
+  browser,
+  request,
+}) => {
+  const email = await newAccount(request);
+  const a = await client(browser, email);
+  await createTracker(a.page, "Laundry");
+  await createTracker(a.page, "Walk");
+  await expect(a.page.getByTestId("sync-status")).toHaveText("Synced");
+  const b = await client(browser, email);
+  try {
+    await b.context.setOffline(true);
+    await quick(b.page, "Laundry").click();
+    await quick(b.page, "Walk").click();
+    await expect(quick(b.page, "Walk")).toHaveAttribute("data-state", "confirmed");
+    await b.page.getByRole("button", { name: "Trackers", exact: true }).click();
+    await b.page.getByRole("button", { name: "Delete Laundry" }).click();
+    await expect(b.page.getByRole("button", { name: "Delete permanently" })).toBeDisabled();
+    await b.page.getByRole("button", { name: "Cancel" }).click();
+    await a.page.getByRole("button", { name: "Trackers", exact: true }).click();
+    await a.page.getByRole("button", { name: "Delete Laundry" }).click();
+    await expect(a.page.getByRole("dialog")).toContainText("unsynced edits");
+    let deletionRequests = 0;
+    await a.page.route("**/api/sync/erase", async (route) => {
+      deletionRequests++;
+      const response = await route.fetch();
+      expect(response.ok()).toBe(true);
+      await route.abort("connectionreset");
+    });
+    await a.page.getByRole("button", { name: "Delete permanently" }).click();
+    await expect(a.page.getByRole("status")).toContainText("Tracker deleted");
+    expect(deletionRequests).toBe(1);
+    await expect(a.page.locator(".tracker-row .item-name")).toHaveText(["Walk"]);
+    const uploads: Operation[] = [];
+    b.page.on("request", (req) => {
+      if (req.method() === "POST" && new URL(req.url()).pathname === "/api/sync")
+        uploads.push(...req.postDataJSON().operations);
+    });
+    await b.context.setOffline(false);
+    await expect(b.page.locator(".tracker-row .item-name")).toHaveText(["Walk"]);
+    await expect(b.page.getByTestId("sync-status")).toHaveText("Synced");
+    expect(uploads).toHaveLength(1);
+    await a.page.reload();
+    await expect(a.page.getByTestId("sync-status")).toHaveText("Synced");
+    await a.page.getByRole("button", { name: "Today", exact: true }).click();
+    await expect(quick(a.page, "Walk")).toHaveAttribute("data-state", "confirmed");
+    await expect(a.page.locator("main")).not.toContainText("Laundry");
+  } finally {
+    await a.context.close();
+    await b.context.close();
+  }
+});
+
 test("preserves conflicting same-entry edits and resolves them explicitly", async ({
   browser,
   request,
@@ -242,7 +295,7 @@ async function seed(page: Page, operations: Operation[]) {
       headers: {
         "Content-Type": "application/json",
         "X-Daymark-Account": account.id,
-        "X-Daymark-Sync": "3",
+        "X-Daymark-Sync": "4",
       },
       body: JSON.stringify({ operations }),
     });
@@ -635,7 +688,7 @@ for (const action of ["Log extra occurrence", "Manage extra logs"]) {
         };
         const result = (await (
           await fetch("/api/sync?cursor=0", {
-            headers: { "X-Daymark-Account": account.id, "X-Daymark-Sync": "3" },
+            headers: { "X-Daymark-Account": account.id, "X-Daymark-Sync": "4" },
           })
         ).json()) as { operations: { operation: Operation }[] };
         return result.operations.map((row) => row.operation);

@@ -1,5 +1,6 @@
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { SYNC_PROTOCOL } from "../src/shared/model";
 import { createAuth } from "../worker/auth";
 import worker from "../worker/index";
 import type { Env } from "../worker/types";
@@ -37,7 +38,7 @@ const request = (path: string, cookie = "", body?: unknown, origin = ORIGIN) =>
         Origin: origin,
         "Content-Type": "application/json",
         "X-Daymark-Account": accountIds.get(cookie) ?? "",
-        "X-Daymark-Sync": "3",
+        "X-Daymark-Sync": SYNC_PROTOCOL,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
@@ -328,7 +329,7 @@ it("correlates quota failures without recording sensitive exception text", async
   }
 });
 
-it("requires a compatible sync client before accepting or exposing interval schedules", async () => {
+it("requires a compatible sync client before accepting or exposing tracker history", async () => {
   for (const method of ["GET", "POST"]) {
     const result = await worker.fetch(
       new Request(`${ORIGIN}/api/sync`, {
@@ -338,7 +339,7 @@ it("requires a compatible sync client before accepting or exposing interval sche
           Origin: ORIGIN,
           "Content-Type": "application/json",
           "X-Daymark-Account": accountIds.get(aliceCookie) ?? "",
-          "X-Daymark-Sync": "2",
+          "X-Daymark-Sync": "3",
         },
         body: method === "POST" ? JSON.stringify({ operations: [op()] }) : undefined,
       }),
@@ -348,6 +349,99 @@ it("requires a compatible sync client before accepting or exposing interval sche
     expect(result.status).toBe(409);
     expect(await result.json()).toMatchObject({ error: "client_update_required" });
   }
+});
+
+it("erases complete tracker histories at a reviewed cursor and blocks stale uploads", async () => {
+  const path = "/api/sync/erase";
+  const feed = async (cookie = aliceCookie) =>
+    (await (await request("/api/sync", cookie)).json()) as {
+      cursor: number;
+      operations: { operation: { id: string } }[];
+      erasures: { seq: number; digest: string }[];
+    };
+  const tracker = (key: string) => ({
+    ...op(),
+    kind: "tracker",
+    key,
+    value: {
+      name: "Private exercise",
+      category: "",
+      schedule: "daily",
+      pinned: true,
+      archived: false,
+      weekdays: [],
+      slots: [{ id: "default", name: "", time: "" }],
+      order: 0,
+    },
+  });
+  const a = tracker("remove");
+  const b = tracker("remove-2");
+  const other = tracker("remove-more");
+  const key = "remove/2026-10-24/default";
+  const earlier = { ...op(), key };
+  const entry = { ...op("skipped", [earlier.id]), key };
+  const event = {
+    ...op(),
+    kind: "event",
+    key: "extra",
+    value: {
+      trackerId: b.key,
+      day: "2026-10-24",
+      note: "Private note",
+      occurredAt: null,
+      deleted: false,
+    },
+  };
+  const batch = [a, b, earlier, entry, event];
+  const push = (operations: unknown[], cookie = aliceCookie) =>
+    request("/api/sync", cookie, { operations });
+  expect((await push([...batch, other])).status).toBe(200);
+  expect((await push([a], bobCookie)).status).toBe(200);
+  const moved = {
+    ...event,
+    id: crypto.randomUUID(),
+    parents: [event.id],
+    value: { ...event.value, trackerId: a.key },
+  };
+  expect((await push([moved])).status).toBe(409);
+  const cursor = (await feed()).cursor;
+  const input = { trackerIds: [a.key, b.key], cursor };
+  expect((await request(path, "", input)).status).toBe(401);
+  expect((await request(path, aliceCookie, input, "https://other.test")).status).toBe(403);
+  for (const trackerIds of [[], [a.key, a.key], ["a/b"]]) {
+    expect((await request(path, aliceCookie, { cursor, trackerIds })).status).toBe(400);
+  }
+  expect((await request(path, aliceCookie, { cursor, trackerIds: [a.key, "absent"] })).status).toBe(
+    409,
+  );
+  expect((await push([op()])).status).toBe(200);
+  expect((await request(path, aliceCookie, input)).status).toBe(409);
+  const before = await feed();
+  expect(before.erasures).toHaveLength(0);
+  expect(before.operations.map((row) => row.operation.id)).toEqual(
+    expect.arrayContaining(batch.map((row) => row.id)),
+  );
+  input.cursor = before.cursor;
+  expect((await request(path, aliceCookie, input)).status).toBe(200);
+  expect((await request(path, aliceCookie, input)).status).toBe(409);
+  const after = await feed();
+  expect(after.erasures).toHaveLength(2);
+  expect(after.operations).toHaveLength(before.operations.length - batch.length);
+  expect(after.operations.map((row) => row.operation.id)).toContain(other.id);
+  expect(JSON.stringify(after)).not.toMatch(/Private note|"key":"remove"|remove-2|remove\//);
+  const page = await request(`/api/sync?cursor=${before.cursor}&limit=1`, aliceCookie);
+  expect(await page.json()).toMatchObject({
+    operations: [],
+    erasures: [after.erasures[0]],
+    hasMore: true,
+  });
+  const unrelated = op();
+  for (const record of [a, earlier, event]) {
+    expect((await push([unrelated, record])).status).toBe(409);
+  }
+  expect((await feed()).cursor).toBe(after.cursor);
+  expect((await push([unrelated])).status).toBe(200);
+  expect((await feed(bobCookie)).operations.map((row) => row.operation.id)).toContain(a.id);
 });
 
 it("syncs independent stock movements without duplication or cross-account visibility", async () => {

@@ -19,7 +19,7 @@ export function useRecovery(daymark: Daymark, notify: (text: string) => void) {
   const [action, setAction] = useState<{ target: Store; busy: boolean; error: string } | null>(
     null,
   );
-  const [rescue, setRescue] = useState<{ target: Store; text: string } | null>(null);
+  const [rescue, setRescue] = useState<Store | null>(null);
   const [now, setNow] = useState(Date.now);
   const current = (store: Store) => mounted.current && active.current === store;
 
@@ -102,7 +102,7 @@ export function useRecovery(daymark: Daymark, notify: (text: string) => void) {
     busy: !target || (action?.target === target && action.busy),
     error: action?.target === target ? action.error : "",
     reminder: Boolean(recovery && backupReminder(recovery, daymark.operations.length, now)),
-    hasRescue: rescue?.target === target,
+    hasRescue: Boolean(rescue && rescue === target),
     protect: () =>
       perform(async (store) => {
         const value = await storageProtection(navigator.storage, true);
@@ -117,16 +117,19 @@ export function useRecovery(daymark: Daymark, notify: (text: string) => void) {
         const prepared = backupDownload(await store.backup());
         if (!current(store)) return;
         if (!prepared.restorable) {
-          setRescue({ target: store, text: prepared.text });
+          setRescue(store);
           throw new Error(
             "History exceeds normal restore limits. Download raw history to preserve it for assisted recovery.",
           );
         }
         download(prepared.text);
       }),
-    downloadRescue: () => {
-      if (rescue && current(rescue.target)) download(rescue.text, true);
-    },
+    downloadRescue: () =>
+      perform(async (store) => {
+        if (store !== rescue) return;
+        const backup = await store.backup();
+        if (current(store)) download(JSON.stringify(backup), true);
+      }),
     check: (file: File) =>
       perform(async (store) => {
         const input = await read(file);

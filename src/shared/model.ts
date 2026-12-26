@@ -1,4 +1,4 @@
-export const SYNC_PROTOCOL = "3";
+export const SYNC_PROTOCOL = "4";
 export const SYNC_PROTOCOL_HEADER = "X-Daymark-Sync";
 export const STATUSES = ["unknown", "confirmed", "skipped"] as const;
 export type Status = (typeof STATUSES)[number];

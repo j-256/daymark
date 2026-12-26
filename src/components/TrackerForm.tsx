@@ -21,7 +21,7 @@ export function TrackerForm({
   daymark: Daymark;
   item?: TrackerItem;
   close: () => void;
-  notify: (text: string) => void;
+  notify: (text: string, undo?: () => Promise<void>) => void;
 }) {
   const [slots, setSlots] = useState<Slot[]>(
     item?.value.slots ?? [{ id: "default", name: "", time: "" }],
@@ -64,13 +64,19 @@ export function TrackerForm({
                 item?.value.order ??
                 daymark.operations.filter((op) => op.kind === "tracker").length,
             });
-            await daymark.save(
+            const saved = await daymark.save(
               "tracker",
               item?.id ?? crypto.randomUUID(),
               value,
               item?.parents ?? [],
             );
-            notify(item ? "Tracker updated" : "Tracker added");
+            if (item) notify("Tracker updated");
+            else {
+              notify("Tracker added", async () => {
+                await daymark.save("tracker", saved.key, { ...value, archived: true }, [saved.id]);
+                notify("Tracker archived");
+              });
+            }
             close();
           } catch (e) {
             setError(message(e));
