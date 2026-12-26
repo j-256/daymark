@@ -6,6 +6,14 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "ratelimits": [
+    {
+      "name": "PUSH_LIMIT",
+      "namespace_id": "724031",
+      "simple": { "limit": 30, "period": 60 }
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

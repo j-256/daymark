@@ -1617,3 +1617,28 @@ button.journal-date[aria-pressed="true"] {
     top: 12px;
   }
 }
+
+.reminder {
+  position: relative;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+}
+.reminder legend {
+  padding-right: 8px;
+}
+.reminder > .icon-button {
+  position: absolute;
+  top: -34px;
+  right: 0;
+  background: var(--surface);
+}
+.reminder-time {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 10px;
+}
+.reminder-time > * {
+  min-width: 0;
+}

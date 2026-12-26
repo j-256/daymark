@@ -23,6 +23,7 @@ import { type MoveDirection, reorderChanges } from "./client/ordering";
 import { PREVIEW } from "./client/preview";
 import { useDaymark } from "./client/useDaymark";
 import { useRecovery } from "./client/useRecovery";
+import { useReminders } from "./client/useReminders";
 import { Admin } from "./components/Admin";
 import { Conflicts } from "./components/Conflicts";
 import { EntryForm, type EntrySelection } from "./components/EntryForm";
@@ -90,14 +91,19 @@ export function App() {
       !balance.item.archived && !balance.uncertain && balance.quantity <= balance.item.lowStock,
   );
   const conflicts = [...records.values()].filter((record) => record.conflict);
-  const allTrackers: TrackerItem[] = [...records.values()]
-    .filter((record) => record.kind === "tracker" && record.value)
-    .map((record) => ({
-      id: record.key,
-      value: record.value as Tracker,
-      parents: record.heads.map((op) => op.id),
-    }))
-    .sort((a, b) => a.value.order - b.value.order || a.value.name.localeCompare(b.value.name));
+  const allTrackers = useMemo<TrackerItem[]>(
+    () =>
+      [...records.values()]
+        .filter((record) => record.kind === "tracker" && record.value)
+        .map((record) => ({
+          id: record.key,
+          value: record.value as Tracker,
+          parents: record.heads.map((op) => op.id),
+        }))
+        .sort((a, b) => a.value.order - b.value.order || a.value.name.localeCompare(b.value.name)),
+    [records],
+  );
+  const reminders = useReminders(admin ? null : daymark.store, allTrackers, daymark.online);
   const activeTrackers = allTrackers.filter((item) => !item.value.archived);
   const activeCategory = activeTrackers.some((item) => item.value.category === category)
     ? category
@@ -191,6 +197,18 @@ export function App() {
     return () => clearTimeout(timer);
   }, [toast]);
   const notify = (text: string, undo?: Toast["undo"]) => setToast({ text, undo });
+  useEffect(() => {
+    if (admin || !("serviceWorker" in navigator)) return;
+    const openToday = (event: MessageEvent) => {
+      if (event.data !== "daymark:today" || event.source !== navigator.serviceWorker.controller)
+        return;
+      closePanels();
+      setCategory("");
+      navigate("today");
+    };
+    navigator.serviceWorker.addEventListener("message", openToday);
+    return () => navigator.serviceWorker.removeEventListener("message", openToday);
+  }, [admin, closePanels, navigate]);
   const recovery = useRecovery(daymark, notify);
   const mark = async (row: TrackerRow, day: string, cycle: boolean) => {
     const key = entryKey(row.trackerId, day, row.slot.id);
@@ -482,6 +500,7 @@ export function App() {
                     key={archived ? "archived" : "active"}
                     daymark={daymark}
                     notify={notify}
+                    reminders={reminders}
                     items={allTrackers.filter((item) => item.value.archived === archived)}
                     archived={archived}
                     add={() => setTrackerEdit("new")}
@@ -503,6 +522,7 @@ export function App() {
               )}
               {tab === "settings" && (
                 <Settings
+                  reminders={reminders}
                   recovery={recovery}
                   daymark={daymark}
                   theme={theme}

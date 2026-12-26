@@ -501,6 +501,7 @@
     "dos": [
       "Do align the tracker name, its slot, and its status so the relationship survives a long name.",
       "Do give the selected tab both a visible label and a tinted background.",
+      "Do group the lock-screen preference with the time and cadence of the reminder it controls.",
       "Do keep the keyboard focus outline visible around the control."
     ],
     "donts": [

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { heads, type Kind, type Operation, type Value } from "../shared/model";
 import { type Account, api } from "./api";
 import { PREVIEW } from "./preview";
+import { clearReminderDetails } from "./reminders";
 import { LOCAL_WORKSPACE_ID, type LocalChange, openStore, type Store } from "./storage";
 import { SyncEngine, type SyncState } from "./sync";
 
@@ -15,6 +16,9 @@ function cachedAccount(): Account | null {
   } catch {
     return null;
   }
+}
+export function currentWorkspace() {
+  return cachedAccount()?.id ?? LOCAL_WORKSPACE_ID;
 }
 export function useDaymark() {
   const [account, setAccount] = useState<Account | null>(cachedAccount);
@@ -45,6 +49,8 @@ export function useDaymark() {
     try {
       localStorage.setItem(ACCOUNT_KEY, JSON.stringify(data.account));
     } catch {}
+    if (activeAccount.current !== data.account.id) await clearReminderDetails().catch(() => {});
+    if (version !== sessionRequest.current) return data.account;
     setAccount(data.account);
     return data.account;
   }, []);
@@ -189,6 +195,7 @@ export function useDaymark() {
       localStorage.removeItem(ACCOUNT_KEY);
     } catch {}
     engine.current?.stop();
+    await clearReminderDetails().catch(() => {});
     setAccount(null);
     setSync(initialSync);
   };

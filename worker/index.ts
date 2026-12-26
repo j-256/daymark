@@ -3,6 +3,7 @@ import { ValidationError } from "../src/shared/validation";
 import { adminRoute } from "./accounts";
 import { accessEmail, account, createAuth } from "./auth";
 import { HttpError, json, readJson } from "./http";
+import { deliverReminders, pushRoute } from "./push";
 import { sync } from "./sync";
 import type { Env } from "./types";
 
@@ -14,6 +15,9 @@ const AUTH_PATHS = new Set([
   "/api/auth/change-password",
 ]);
 export default {
+  async scheduled(_event: ScheduledController, env: Env) {
+    await deliverReminders(env);
+  },
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const started = performance.now();
     const requestId = crypto.randomUUID();
@@ -33,6 +37,7 @@ export default {
         request = new Request(request.url, { method: "POST", headers, body: JSON.stringify(body) });
       }
       if (path.startsWith("/api/admin/")) response = await adminRoute(request, env, ctx);
+      else if (path === "/api/push") response = await pushRoute(request, env);
       else if (path.startsWith("/api/auth/")) {
         if (!AUTH_PATHS.has(path)) throw new HttpError(404, "not_found", "Not found");
         if (path.endsWith("/sign-up/email"))
@@ -123,9 +128,14 @@ export default {
             ? "admin"
             : path.startsWith("/api/auth/")
               ? "auth"
-              : ["/api/config", "/api/session", "/api/sync", ERASE_PATH, "/api/health"].includes(
-                    path,
-                  )
+              : [
+                    "/api/push",
+                    "/api/config",
+                    "/api/session",
+                    "/api/sync",
+                    ERASE_PATH,
+                    "/api/health",
+                  ].includes(path)
                 ? path
                 : "unknown",
           status: response.status,

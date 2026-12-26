@@ -5,7 +5,9 @@ import type { Layout } from "../client/layout";
 import { PREVIEW } from "../client/preview";
 import type { Daymark } from "../client/useDaymark";
 import type { RecoveryControls } from "../client/useRecovery";
+import type { Reminders } from "../client/useReminders";
 import { RecoverySettings } from "./Recovery";
+import { NotificationSettings } from "./Reminders";
 import { ErrorMessage } from "./ui";
 
 export type Theme = "system" | "light" | "dark";
@@ -17,6 +19,7 @@ export function Settings({
   setLayout,
   notify,
   signIn,
+  reminders,
   recovery,
 }: {
   daymark: Daymark;
@@ -26,6 +29,7 @@ export function Settings({
   setLayout: (layout: Layout) => void;
   notify: (text: string) => void;
   signIn: () => void;
+  reminders: Reminders;
   recovery: RecoveryControls;
 }) {
   const [error, setError] = useState("");
@@ -59,6 +63,7 @@ export function Settings({
           can scroll horizontally. Saved on this device.
         </p>
       </section>
+      <NotificationSettings reminders={reminders} />
       <RecoverySettings key={daymark.store?.accountId} controls={recovery} />
       {PREVIEW ? (
         <section className="settings-section">
