@@ -20,6 +20,7 @@ import { consumptionFor, stockBalances } from "./client/inventory";
 import { applyLayout, LAYOUT_KEY, type Layout, layoutPreference } from "./client/layout";
 import { isAdminPath, useNavigation } from "./client/navigation";
 import { type MoveDirection, reorderChanges } from "./client/ordering";
+import { PREVIEW } from "./client/preview";
 import { useDaymark } from "./client/useDaymark";
 import { useRecovery } from "./client/useRecovery";
 import { Admin } from "./components/Admin";
@@ -61,7 +62,7 @@ interface Toast {
 export function App() {
   const daymark = useDaymark();
   const { tab, navigate } = useNavigation();
-  const admin = isAdminPath(location.pathname);
+  const admin = !PREVIEW && isAdminPath(location.pathname);
   const previousAccount = useRef(daymark.account?.id);
   const previousTab = useRef(tab);
   const [theme, setTheme] = useState<Theme>(preference);
@@ -341,17 +342,19 @@ export function App() {
               onClick={() => navigate("settings")}
             >
               <HardDrive />
-              <span>On this device</span>
+              <span>{PREVIEW ? "Preview" : "On this device"}</span>
             </button>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Sign in for sync"
-              title="Sign in for sync"
-              onClick={() => setLogin(true)}
-            >
-              <LogIn />
-            </button>
+            {!PREVIEW && (
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Sign in for sync"
+                title="Sign in for sync"
+                onClick={() => setLogin(true)}
+              >
+                <LogIn />
+              </button>
+            )}
           </>
         )}
         {daymark.store && (
@@ -724,7 +727,7 @@ export function App() {
           )}
         </Sheet>
       )}
-      {login && (
+      {!PREVIEW && login && (
         <Sheet title="Online sync" close={() => setLogin(false)}>
           <Login signIn={daymark.signIn} close={() => setLogin(false)} />
         </Sheet>

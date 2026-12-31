@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,6 +17,27 @@ export default defineConfig({
   plugins: [
     react(),
     {
+      name: "daymark-device-preview",
+      apply: (_, env) => env.command === "build" && env.mode === "preview",
+      config() {
+        const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+        return {
+          publicDir: "preview",
+          build: { outDir: "dist-preview" },
+          define: { "import.meta.env.PREVIEW_BUILD": JSON.stringify(revision.slice(0, 12)) },
+        };
+      },
+      transformIndexHtml(html) {
+        const manifest = JSON.parse(readFileSync("preview/manifest.webmanifest", "utf8"));
+        return html
+          .replace(/<title>.*?<\/title>/, `<title>${manifest.name}</title>`)
+          .replace(
+            /<meta name="description"[^>]*>/,
+            `<meta name="description" content="${manifest.description}">`,
+          );
+      },
+    },
+    {
       name: "daymark-design-preview",
       apply: "serve",
       configureServer(server) {
@@ -31,7 +53,8 @@ export default defineConfig({
     {
       name: "daymark-offline-shell",
       apply: "build",
-      closeBundle() {
+      writeBundle({ dir }) {
+        if (!dir) throw new Error("Missing offline shell directory");
         const files: string[] = [];
         const walk = (directory: string, prefix = "") => {
           for (const file of readdirSync(directory, { withFileTypes: true })) {
@@ -45,13 +68,13 @@ export default defineConfig({
               files.push(relative);
           }
         };
-        walk("dist");
+        walk(dir);
         files.sort();
         const workerSource = readFileSync("public/sw.js", "utf8");
         const hash = createHash("sha256").update(workerSource);
         for (const file of files) {
           hash.update(file);
-          hash.update(readFileSync(join("dist", file)));
+          hash.update(readFileSync(join(dir, file)));
         }
         const source = workerSource
           .replaceAll("__CACHE_VERSION__", hash.digest("hex").slice(0, 16))
@@ -59,7 +82,7 @@ export default defineConfig({
             "const FILES = [];",
             `const FILES = ${JSON.stringify(files.map((file) => (file === "index.html" ? "/" : `/${file}`)))};`,
           );
-        writeFileSync("dist/sw.js", source);
+        writeFileSync(join(dir, "sw.js"), source);
       },
     },
   ],

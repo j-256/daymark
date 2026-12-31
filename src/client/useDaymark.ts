@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { heads, type Kind, type Operation, type Value } from "../shared/model";
 import { type Account, api } from "./api";
+import { PREVIEW } from "./preview";
 import { LOCAL_WORKSPACE_ID, type LocalChange, openStore, type Store } from "./storage";
 import { SyncEngine, type SyncState } from "./sync";
 
@@ -8,6 +9,7 @@ const ACCOUNT_KEY = "daymark-last-account-v1";
 const SYNC_INTERVAL = 30000;
 const initialSync: SyncState = { status: "idle", pending: 0, message: "", lastSynced: null };
 function cachedAccount(): Account | null {
+  if (PREVIEW) return null;
   try {
     return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
   } catch {

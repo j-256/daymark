@@ -11,6 +11,8 @@
     "dev": "npm run build && wrangler dev --config wrangler.local.jsonc --port 5184",
     "dev:design": "vite --port 5173 --strictPort",
     "build": "vite build",
+    "build:preview": "vite build --mode preview",
+    "test:preview": "playwright test --config playwright.preview.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",

@@ -8,6 +8,16 @@ Cloudflare Access applications protect the specific `/admin` and `/api/admin` pa
 
 Native app sessions use Better Auth, secure HttpOnly cookies in production, database-backed sessions, password hashing, and database-backed authentication rate limiting. Rate limiting is disabled only on the HTTP localhost development configuration. Server queries scope all operations to the native account, and sync requires the account ID the browser believes is signed in. Account deactivation revokes sessions. Cross-origin mutations are rejected. Admin mutations require both the owner Access identity and a native owner account.
 
+## Daymark Preview
+
+The `daymark-preview` Worker serves a public, unlisted test build on the separate Custom Domain in `wrangler.preview.jsonc`. Anyone with the address can open it. The site requests no indexing and has no account service, administration, database, or production bindings. Its stable origin and [manifest ID](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/id) let it install alongside Daymark with separate browser storage and an independent offline cache. Keep the hostname and ID stable across builds. Use sample data only.
+
+From the clean Git checkout of the revision to test, run `npm ci` and `npm run test:preview`. This builds `dist-preview`, starts a local static server on port 5195, checks the install identity and closed server routes, and tests an offline reload. Review `npx wrangler deploy --dry-run --config wrangler.preview.jsonc` for a static deployment with no bindings. With approval for the preview, publish that same output with `npx wrangler deploy --config wrangler.preview.jsonc`. Production releases and database migrations are independent. To restore an earlier preview, rebuild and publish the previously tested revision.
+
+Open the preview in [Chrome on Android](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en) and choose **Install** from the browser's app installation menu. Look for **DM Preview** with the blue calendar. Tap **Preview** in the top bar to check the build against the first 12 characters of the source revision. After publishing an update, open the app online, allow the offline shell to download, and reopen it to check the build. Reload and confirm that the tabs stay visible above Android navigation. Try the same check offline after adding a sample tracker. Clearing site data erases local records.
+
+The preview uses [Workers Static Assets](https://developers.cloudflare.com/workers/platform/limits/#static-assets). The Free limits are 20,000 files per Worker version and 25 MiB per file, checked on 2026-12-31. Inspect file sizes with `du -ah dist-preview`. A static-only build needs no Worker CPU for account handling or D1 capacity.
+
 ## Secrets and provisioning
 
 Supply `AUTH_SECRET` (at least 32 random bytes encoded as a string) and `OWNER_EMAIL` through Wrangler secrets, never tracked variables. Keep a protected, structured recovery copy in your automation credential store. Secret rotation invalidates app sessions; retain the D1 database and users when rotating. Cloudflare API credentials belong to the release environment or operator machine, outside the application.

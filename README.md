@@ -81,6 +81,8 @@ npm run db:local
 npm run dev
 ```
 
+For an installable, on-device test build with its own icon and storage, see [Daymark Preview](docs/deployment.md#daymark-preview). Run `npm run test:preview` to build and check that version locally.
+
 Open http://localhost:5184 to use the local workspace. For account testing, open http://localhost:5184/admin and create a local owner account. The local owner email is `owner@example.com`; Wrangler simulates the Access identity. Local data and credentials are independent of production. `npm run dev` serves a built client; restart it after client changes.
 
 ### Design tooling
