@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { chromium, expect, type Page, test } from "@playwright/test";
+import { ORIGIN } from "./origin";
 
 const views = [
   "today",
@@ -17,6 +18,50 @@ async function view(page: Page, name: (typeof views)[number]) {
   await expect(page.locator("main.view")).toHaveAttribute("id", name);
   await expect(page).toHaveURL(new RegExp(`#${name}$`));
 }
+
+test("keeps the bottom tabs above the system buttons after a standalone reload", async () => {
+  const viewport = { width: 412, height: 844 };
+  const extraHeight = 48;
+  const context = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    args: [`--app=${ORIGIN}/`],
+    ignoreDefaultArgs: ["about:blank"],
+    viewport,
+  });
+  try {
+    const [page] = context.pages();
+    await view(page, "today");
+    expect(await page.evaluate(() => matchMedia("(display-mode: standalone)").matches)).toBe(true);
+    const tabs = page.getByRole("navigation", { name: "Main navigation" });
+    const bottom = () => tabs.evaluate((element) => element.getBoundingClientRect().bottom);
+    expect(await bottom()).toBe(viewport.height);
+
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await page.reload();
+    await view(page, "today");
+    // Simulate a reload that counts the Android navigation bar as usable space
+    const session = await context.newCDPSession(page);
+    await session.send("Emulation.setSmallViewportHeightDifferenceOverride", {
+      difference: extraHeight,
+    });
+    expect(await bottom()).toBe(viewport.height);
+    await expect(tabs).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await page.getByTestId("local-status").click();
+    await view(page, "settings");
+    const scrolled = await page.getByRole("main").evaluate((main) => {
+      main.scrollTop = main.scrollHeight;
+      return main.scrollTop;
+    });
+    expect(scrolled).toBeGreaterThan(0);
+    expect(await bottom()).toBe(viewport.height);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  } finally {
+    await context.close();
+  }
+});
 
 for (const name of views) {
   test(`keeps the ${name} direct link through startup and reload`, async ({ page }) => {

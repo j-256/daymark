@@ -166,7 +166,9 @@ Use the system sans-serif throughout. A screen opens with a compact heading. Wit
 
 ## Layout
 
-A top bar and a bottom row of labeled tabs frame the scrolling view. Today keeps the name and status on one line, with details wrapping beneath the name. Weeks gives each day an equal column and keeps the day headings visible while scrolling. On a narrow screen the tracker label sits above its week. On a wide screen the label has its own 280px column to the left.
+A top bar and a bottom row of labeled tabs frame the scrolling view. The installed app uses the small viewport height so both bars stay visible after a refresh. In a browser tab the frame follows the dynamic viewport height as browser controls move.
+
+Today keeps the name and status on one line, with details wrapping beneath the name. Weeks gives each day an equal column and keeps the day headings visible while scrolling. On a narrow screen the tracker label sits above its week. On a wide screen the label has its own 280px column to the left.
 
 Journal puts search and the calendar above dated entries on narrow screens and beside them on wide screens. A dot under a calendar date represents a matching entry, with three dots for three or more. Today has a pale green background. An underline identifies the selected date. Each entry displays its own status mark beside a separate Edit or Review action.
 
