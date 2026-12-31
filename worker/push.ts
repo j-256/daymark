@@ -14,24 +14,19 @@ import type { Env } from "./types";
 const BATCH = 12;
 const TIMEOUT = 8000;
 const PROVIDERS = new Map([
-  ["fcm.googleapis.com", /^\/(?:fcm|wp)\/send\/[\w:-]+$/],
-  ["updates.push.services.mozilla.com", /^\/wpush\/v[12]\/[\w=-]+$/],
-  ["web.push.apple.com", /^\/[\w=-]+$/],
+  ["fcm.googleapis.com", { name: "fcm", path: /^\/(?:fcm|wp)\/send\/[\w:-]+$/ }],
+  ["updates.push.services.mozilla.com", { name: "mozilla", path: /^\/wpush\/v[12]\/[\w=-]+$/ }],
+  ["web.push.apple.com", { name: "apple", path: /^\/[\w=-]+$/ }],
 ]);
 
 function provider(endpoint: string) {
+  if (!URL.canParse(endpoint)) return;
   const url = new URL(endpoint);
-  const windows = /^[a-z0-9-]+\.notify\.windows\.com$/.test(url.hostname);
-  return (
-    url.protocol === "https:" &&
-    !url.port &&
-    !url.username &&
-    !url.password &&
-    !url.hash &&
-    (windows
-      ? url.pathname.startsWith("/w/")
-      : !url.search && PROVIDERS.get(url.hostname)?.test(url.pathname))
-  );
+  if (url.protocol !== "https:" || url.port || url.username || url.password || url.hash) return;
+  if (/^[a-z0-9-]+\.notify\.windows\.com$/.test(url.hostname) && url.pathname.startsWith("/w/"))
+    return "windows";
+  const known = PROVIDERS.get(url.hostname);
+  if (!url.search && known?.path.test(url.pathname)) return known.name;
 }
 
 async function credentials(env: Env) {
@@ -98,7 +93,6 @@ export async function pushRoute(request: Request, env: Env) {
   if (
     typeof endpoint !== "string" ||
     endpoint.length > 2048 ||
-    !URL.canParse(endpoint) ||
     !provider(endpoint) ||
     !validRules(rules)
   )
@@ -132,8 +126,68 @@ interface ScheduleRow {
   remaining: string;
 }
 
+type Stage =
+  | "select"
+  | "credentials"
+  | "schedule"
+  | "claim"
+  | "provider"
+  | "sign"
+  | "send"
+  | "response"
+  | "cleanup";
+
+interface DeliveryIssue {
+  stage: Stage;
+  reason: string;
+  provider?: string;
+  status?: number;
+  elapsedMs: number;
+}
+
+// Exceptions and provider bodies can contain the endpoint or credentials
+function failureReason(error: unknown) {
+  if (error instanceof HttpError && error.code === "push_disabled") return "push_disabled";
+  if (error instanceof SyntaxError) return "invalid_json";
+  if (error instanceof TypeError)
+    return error.message.startsWith("Invalid redirect value")
+      ? "invalid_redirect_mode"
+      : "type_error";
+  if (error instanceof Error) {
+    if (error.name === "TimeoutError") return "timeout";
+    if (error.name === "AbortError") return "aborted";
+    if (/quota|exceeded|limit/i.test(error.message)) return "resource_limit";
+  }
+  return "exception";
+}
+
+function responseReason(status: number) {
+  if (status >= 300 && status < 400) return "redirect";
+  if (status === 401 || status === 403) return "authorization";
+  if (status === 404 || status === 410) return "expired";
+  if (status === 429) return "rate_limit";
+  if (status >= 500) return "provider_error";
+  return "rejected";
+}
+
 export async function deliverReminders(env: Env, now = Date.now()) {
   const started = performance.now();
+  const issues: DeliveryIssue[] = [];
+  let stage: Stage = "select";
+  let stageStart = started;
+  function enter(next: Stage) {
+    stage = next;
+    stageStart = performance.now();
+  }
+  function issue(reason: string, provider?: string, status?: number, at: Stage = stage) {
+    issues.push({
+      stage: at,
+      reason,
+      provider,
+      status,
+      elapsedMs: Math.round(performance.now() - stageStart),
+    });
+  }
   const report = {
     event: "push_delivery",
     requestId: crypto.randomUUID(),
@@ -142,8 +196,10 @@ export async function deliverReminders(env: Env, now = Date.now()) {
     expired: 0,
     stale: 0,
     failed: 0,
+    cleanupFailed: 0,
     invalid: 0,
     limited: false,
+    issues,
   };
   try {
     const { results } = await env.DB.prepare(
@@ -154,10 +210,12 @@ export async function deliverReminders(env: Env, now = Date.now()) {
     if (!results.length) return;
     report.due = results.length;
     report.limited = results.length > BATCH;
+    enter("credentials");
     const { key, publicKey } = await credentials(env);
-    const tokens = new Map<string, Promise<string>>();
+    const tokens = new Map<string, string>();
     for (const row of results.slice(0, BATCH)) {
       const { endpoint, revision, next_at } = row;
+      enter("schedule");
       let window: ReturnType<typeof deliveryWindow> | undefined;
       try {
         const { timeZone, rules }: Schedule = JSON.parse(row.remaining);
@@ -172,8 +230,10 @@ export async function deliverReminders(env: Env, now = Date.now()) {
       } catch {
         // Defer unreadable schedules so they cannot block other devices on every tick
         report.invalid++;
+        issue("invalid_schedule");
       }
       // Claim this minute once even when cron invocations overlap or a device edits its schedule
+      enter("claim");
       const claim = env.DB.prepare(
         "UPDATE push_schedules SET next_at=? WHERE endpoint=? AND revision=? AND next_at=?",
       ).bind(window?.next ?? now + DAY, endpoint, revision, next_at);
@@ -183,12 +243,20 @@ export async function deliverReminders(env: Env, now = Date.now()) {
         report.stale++;
         continue;
       }
+      enter("provider");
+      const service = provider(endpoint);
+      if (!service) {
+        issue("unsupported_provider");
+        report.failed++;
+        continue;
+      }
+      let status: number | undefined;
       try {
-        if (!provider(endpoint)) throw new Error("Invalid provider");
+        enter("sign");
         const audience = new URL(endpoint).origin;
         let token = tokens.get(audience);
         if (!token) {
-          token = new SignJWT({})
+          token = await new SignJWT({})
             .setProtectedHeader({ typ: "JWT", alg: "ES256" })
             .setAudience(audience)
             .setSubject(env.APP_ORIGIN)
@@ -197,34 +265,46 @@ export async function deliverReminders(env: Env, now = Date.now()) {
           tokens.set(audience, token);
         }
         // No payload: the service worker supplies the device's own lock-screen text
+        enter("send");
         const result = await fetch(endpoint, {
           method: "POST",
-          redirect: "error",
+          redirect: "manual",
           signal: AbortSignal.timeout(TIMEOUT),
           headers: {
-            Authorization: `vapid t=${await token}, k=${publicKey}`,
+            Authorization: `vapid t=${token}, k=${publicKey}`,
             TTL: String(Math.floor((DELIVERY_WINDOW - (now - last)) / 1000)),
           },
         });
-        await result.body?.cancel();
+        status = result.status;
         if (result.ok) report.accepted++;
-        else if ([404, 410].includes(result.status)) {
-          report.expired++;
+        else {
+          const reason = responseReason(status);
+          issue(reason, service, status, "response");
+          if (reason === "expired") report.expired++;
+          else report.failed++;
+        }
+        enter("cleanup");
+        await result.body?.cancel();
+        if (status === 404 || status === 410) {
           await env.DB.prepare("DELETE FROM push_schedules WHERE endpoint=? AND revision=?")
             .bind(endpoint, revision)
             .run();
-        } else report.failed++;
-      } catch {
-        report.failed++;
+        }
+      } catch (error) {
+        issue(failureReason(error), service, status);
+        if (status === undefined) report.failed++;
+        else report.cleanupFailed++;
       }
     }
-  } catch {
+  } catch (error) {
+    issue(failureReason(error));
     report.failed++;
     throw new Error("Could not process push schedules");
   } finally {
     if (report.due || report.failed) {
       const log = JSON.stringify({ ...report, elapsedMs: Math.round(performance.now() - started) });
-      if (report.failed || report.invalid || report.limited) console.warn(log);
+      if (report.failed || report.cleanupFailed || report.invalid || report.limited)
+        console.warn(log);
       else console.info(log);
     }
   }

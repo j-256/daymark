@@ -1,6 +1,8 @@
 import { generateKeyPairSync } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { jwtVerify } from "jose";
-import { convertV4MiniflareOptions, Miniflare } from "miniflare";
+import { convertV4MiniflareOptions, Miniflare, Response as WorkerResponse } from "miniflare";
+import { build } from "vite";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { DAY, MAX_RULES, MINUTE } from "../src/shared/push";
 import worker from "../worker/index";
@@ -108,7 +110,7 @@ it("claims due instants once, authenticates the empty push and cancels future se
   expect(send).toHaveBeenCalledTimes(1);
   const [url, options] = send.mock.calls[0];
   expect(url).toBe(endpoint);
-  expect(options).toMatchObject({ redirect: "error", method: "POST" });
+  expect(options).toMatchObject({ redirect: "manual", method: "POST" });
   expect(options.body).toBeUndefined();
   const headers = new Headers(options.headers);
   const token = headers.get("Authorization")?.match(/^vapid t=([^,]+), k=/)?.[1];
@@ -172,6 +174,148 @@ it("isolates unreadable schedules and reports failures without subscription addr
         .bind(now + MINUTE)
         .first("due"),
     ).toBe(0);
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it("sends inside the configured Worker runtime without following provider redirects", async () => {
+  const config = JSON.parse(readFileSync("wrangler.local.jsonc", "utf8"));
+  const bundle = await build({
+    configFile: false,
+    logLevel: "silent",
+    build: {
+      write: false,
+      lib: { entry: "worker/push.ts", formats: ["iife"], name: "Push" },
+    },
+  });
+  const output = Array.isArray(bundle) ? bundle[0] : bundle;
+  if (!("output" in output) || output.output[0].type !== "chunk") throw new Error("No Worker");
+  const calls: string[] = [];
+  const instance = new Miniflare(
+    convertV4MiniflareOptions({
+      name: "push-runtime",
+      modules: true,
+      compatibilityDate: config.compatibility_date,
+      compatibilityFlags: config.compatibility_flags,
+      bindings: { APP_ORIGIN: origin, VAPID_JWK: env.VAPID_JWK as string },
+      d1Databases: ["DB"],
+      script: `${output.output[0].code}
+      export default { async fetch(request, env) {
+        let report;
+        console.warn = console.info = value => { report = JSON.parse(value) };
+        await Push.deliverReminders(env, ${now});
+        return Response.json(report);
+      }}`,
+      outboundService: async (request) => {
+        calls.push(request.url);
+        if (request.url === endpoint) return new WorkerResponse(null, { status: 201 });
+        return new WorkerResponse(null, {
+          status: 307,
+          headers: { Location: "https://redirect.invalid/" },
+        });
+      },
+    }),
+  );
+  try {
+    const DB = (await instance.getD1Database("DB")) as unknown as D1Database;
+    await applyMigrations(DB);
+    await request(subscription, origin, { ...env, DB });
+    const second = `${endpoint}-redirect`;
+    await request({ ...subscription, endpoint: second }, origin, { ...env, DB });
+    const response = await instance.dispatchFetch("https://test.invalid/");
+    const report = await response.json();
+    expect(calls.sort()).toEqual([endpoint, second]);
+    expect(report).toMatchObject({
+      failed: 1,
+      accepted: 1,
+      issues: [{ stage: "response", provider: "fcm", status: 307, reason: "redirect" }],
+    });
+  } finally {
+    await instance.dispose();
+  }
+});
+
+it("distinguishes provider failures, timeouts, and request errors without recording private values", async () => {
+  const secret = "private-canary";
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const send = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(secret, { status: 403, headers: { "x-error": secret } }))
+    .mockResolvedValueOnce(new Response(null, { status: 429 }))
+    .mockRejectedValueOnce(new DOMException(secret, "TimeoutError"))
+    .mockRejectedValueOnce(new TypeError(`Invalid redirect value. ${secret}`))
+    .mockRejectedValueOnce(new Error(`${secret} ${endpoint}`));
+  vi.stubGlobal("fetch", send);
+  try {
+    for (let i = 0; i < 5; i++) await request({ ...subscription, endpoint: `${endpoint}-${i}` });
+    await deliverReminders(env, now);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const log = warn.mock.calls[0][0];
+    expect(log).not.toContain(secret);
+    expect(log).not.toContain(endpoint);
+    expect(log).not.toContain("Authorization");
+    expect(JSON.parse(log)).toMatchObject({
+      event: "push_delivery",
+      requestId: expect.any(String),
+      failed: 5,
+      accepted: 0,
+      issues: [
+        {
+          stage: "response",
+          provider: "fcm",
+          status: 403,
+          reason: "authorization",
+          elapsedMs: expect.any(Number),
+        },
+        { stage: "response", provider: "fcm", status: 429, reason: "rate_limit" },
+        { stage: "send", provider: "fcm", reason: "timeout" },
+        { stage: "send", provider: "fcm", reason: "invalid_redirect_mode" },
+        { stage: "send", provider: "fcm", reason: "exception" },
+      ],
+    });
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it("identifies a credential failure before claiming any schedules", async () => {
+  await request(subscription);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    await expect(deliverReminders({ ...env, VAPID_JWK: "private-canary" }, now)).rejects.toThrow(
+      "Could not process push schedules",
+    );
+    const log = warn.mock.calls[0][0];
+    expect(log).not.toContain("private-canary");
+    expect(JSON.parse(log)).toMatchObject({
+      failed: 1,
+      issues: [{ stage: "credentials", reason: "invalid_json" }],
+    });
+    expect(await env.DB.prepare("SELECT next_at FROM push_schedules").first("next_at")).toBe(now);
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it("preserves the provider outcome when response cleanup fails", async () => {
+  const response = new Response("accepted", { status: 201 });
+  const body = response.body;
+  if (!body) throw new Error("Missing response body");
+  vi.spyOn(body, "cancel").mockRejectedValue(new Error("private-canary"));
+  vi.stubGlobal("fetch", async () => response);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    await request(subscription);
+    await deliverReminders(env, now);
+    const log = warn.mock.calls[0][0];
+    expect(log).not.toContain("private-canary");
+    expect(JSON.parse(log)).toMatchObject({
+      accepted: 1,
+      failed: 0,
+      cleanupFailed: 1,
+      issues: [{ stage: "cleanup", provider: "fcm", status: 201, reason: "exception" }],
+    });
   } finally {
     warn.mockRestore();
   }
