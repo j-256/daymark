@@ -2,6 +2,7 @@ import { LogOut, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { api, message } from "../client/api";
 import type { Layout } from "../client/layout";
+import { PREVIEW } from "../client/preview";
 import type { Daymark } from "../client/useDaymark";
 import type { RecoveryControls } from "../client/useRecovery";
 import { RecoverySettings } from "./Recovery";
@@ -33,6 +34,7 @@ export function Settings({
     <>
       <div className="page-title">
         <h1>Settings</h1>
+        {PREVIEW && <span className="date">Preview build {import.meta.env.PREVIEW_BUILD}</span>}
       </div>
       <section className="settings-section">
         <h2>Appearance</h2>
@@ -58,7 +60,15 @@ export function Settings({
         </p>
       </section>
       <RecoverySettings key={daymark.store?.accountId} controls={recovery} />
-      {!daymark.account ? (
+      {PREVIEW ? (
+        <section className="settings-section">
+          <h2>Daymark Preview</h2>
+          <p>
+            Use test data only. Records stay on this device, separate from Daymark. Account sync is
+            disabled.
+          </p>
+        </section>
+      ) : !daymark.account ? (
         <section className="settings-section">
           <h2>Local workspace</h2>
           <p>Free to use without an account. Your history stays in this browser.</p>

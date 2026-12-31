@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Daymark Preview</title>
+  <rect width="512" height="512" fill="#2647ac"/>
+  <rect x="118" y="130" width="276" height="264" rx="42" fill="#eef3ff"/>
+  <path d="M190 116v44M322 116v44" stroke="#95c6ff" stroke-width="24" stroke-linecap="round"/>
+  <path d="M223 212a10 10 0 0 0-15 9v108a10 10 0 0 0 15 9l94-54a10 10 0 0 0 0-18Z" fill="#2647ac"/>
+</svg>

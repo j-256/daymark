@@ -1,5 +1,6 @@
 import { Download, ShieldCheck, Upload } from "lucide-react";
 import { useState } from "react";
+import { PREVIEW } from "../client/preview";
 import type { RecoveryControls } from "../client/useRecovery";
 import { ErrorMessage } from "./ui";
 
@@ -136,7 +137,8 @@ export function RecoverySettings({ controls }: { controls: RecoveryControls }) {
       </label>
       <p className="hint">
         Save the download outside this browser, then select it with Check backup. Checking reads the
-        file without importing it. Sync is a second copy, not an independent backup.
+        file without importing it.
+        {!PREVIEW && " Sync is a second copy, not an independent backup."}
       </p>
       <label className="list-action upload-label">
         <Upload />
@@ -158,7 +160,8 @@ export function RecoverySettings({ controls }: { controls: RecoveryControls }) {
       </label>
       <p className="hint">
         Backups contain trackers, inventory, and complete activity history. Imports merge without
-        replacing edits. Offline imports can show trackers deleted elsewhere until the next sync.
+        replacing edits.
+        {!PREVIEW && " Offline imports can show trackers deleted elsewhere until the next sync."}
       </p>
       <ErrorMessage text={controls.error} />
     </section>

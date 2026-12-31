@@ -25,6 +25,7 @@ People log activities as they happen, record a missed entry for yesterday direct
 ## Capabilities and Constraints
 
 - Every tracking feature is free to use in a browser without an account. Once the app has downloaded, logging, review, inventory, and backups work offline.
+- Daymark Preview installs alongside Daymark for testing. It has its own on-device workspace, with no accounts or sync. Use sample data only.
 - Invited accounts add cross-device sync. Signing in opens a separate workspace. Moving local history into an account requires an explicit backup import.
 - Unknown means unrecorded. Skipped means the person deliberately recorded a skip. Conflicting edits stay visible until the person chooses a version.
 - Archiving keeps a tracker's history and past stock deductions. People can undo an archive or restore trackers later. Selection works on one list at a time and can be narrowed by category.
