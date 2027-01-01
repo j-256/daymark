@@ -4,7 +4,8 @@ Daymark is a compact tracker for medications, chores, exercise, and home mainten
 
 - Open a tracker name on Today to edit the named slot or choose Edit beside a specific record in its history. Trackers also offers history for unpinned and archived items.
 - Search notes, tracker names, and slots across dates in [Journal](#journal), then open a matching day to see what else happened
-- Tap a Today status to confirm, with Undo for mistakes
+- Tap a Today status to confirm, with Undo for mistakes. When the list mixes scheduled and optional slots, **Scheduled only** shows which slots count toward the total. **Show all** brings back off-day and as-needed items.
+- Open the extra count beneath a tracker to see its history. Today shows the latest recorded extra time when available. Extras leave the scheduled marks and progress count alone.
 - Choose Record for yesterday on Today, then tap the slot you missed. Undo restores its previous state and linked stock. Select the slot name to edit its note or time.
 - Cycle weekly cells through unknown, confirmed, and skipped; open Details to choose a date and review slots, notes, and extra logs
 - Give a tracker separate named slots, such as morning and evening; log additional occurrences separately

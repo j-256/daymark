@@ -485,7 +485,9 @@ export function App() {
               )}
               {tab === "today" && (
                 <Today
+                  key={activeCategory}
                   {...common}
+                  extraHistory={(trackerId) => setRecent({ trackerId })}
                   hasArchived={activeTrackers.length < allTrackers.length}
                   manageTrackers={(showArchived) => {
                     setArchived(showArchived);
