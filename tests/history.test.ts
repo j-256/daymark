@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { activityHistory, extraRecords } from "../src/client/history";
+import { activityHistory, extraRecords, extraSummaries } from "../src/client/history";
 import { materialize, type Operation } from "../src/shared/model";
 
 const day = "2026-10-24";
@@ -69,4 +69,21 @@ it("orders history by recorded day and preserves notes and conflicts without inv
     ["2026-10-25", "unknown", "Check later"],
     [day, "conflict", ""],
   ]);
+});
+
+it("summarizes distinct extras using only undisputed times for the recorded day", () => {
+  const late = extra({ occurredAt: "2026-10-25T01:00:00.000Z" });
+  const records = materialize([
+    late,
+    extra({ occurredAt: "2026-10-25T01:00:00.000Z" }),
+    { ...extra({ occurredAt: "2026-10-24T10:00:00.000Z" }), key: "early" },
+    { ...extra(), key: "untimed" },
+    { ...extra({ deleted: true }), key: "gone" },
+    { ...extra({ day: "2026-10-23" }), key: "prior" },
+    { ...extra({ occurredAt: "2026-10-25T02:00:00.000Z" }), key: "disputed" },
+    { ...extra({ deleted: true }), key: "disputed" },
+  ]);
+  expect(extraSummaries(records, day)).toEqual(
+    new Map([[`tracker/${day}`, { count: 3, latest: "2026-10-25T01:00:00.000Z", disputed: true }]]),
+  );
 });

@@ -7,6 +7,7 @@ import type { Operation } from "../shared/model";
 import { EraseTrackers } from "./EraseTrackers";
 import { ReminderSheet } from "./Reminders";
 import type { TrackerItem } from "./TrackerForm";
+import { weekdayLabel } from "./Views";
 
 function Description({ item }: { item: TrackerItem }) {
   const { category, name, slots, schedule, intervalDays } = item.value;
@@ -15,7 +16,11 @@ function Description({ item }: { item: TrackerItem }) {
       <span className="item-name">{name}</span>
       <span className="item-meta">
         {category || "Personal"} / {slots.length} {slots.length === 1 ? "slot" : "slots"} /{" "}
-        {schedule === "interval" ? `Every ${intervalDays} days after completion` : schedule}
+        {schedule === "interval"
+          ? `Every ${intervalDays} days after completion`
+          : schedule === "weekdays"
+            ? weekdayLabel(item.value)
+            : schedule}
       </span>
     </>
   );

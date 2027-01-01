@@ -1,12 +1,12 @@
 import { ChevronLeft, ChevronRight, History, Plus, StickyNote } from "lucide-react";
 import { useState } from "react";
 import { activityTime } from "../client/entry-time";
+import { type ExtraSummary, extraSummaries } from "../client/history";
 import {
   completionsByTracker,
   dayDistance,
   due,
   type Entry,
-  type ExtraEvent,
   entryKey,
   intervalDueDay,
   localDay,
@@ -56,6 +56,21 @@ function intervalLabel(next: string | null, today: string): string {
   return next < today ? `Due since ${next}` : `Next due ${next}`;
 }
 
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export function weekdayLabel(tracker: Tracker) {
+  return WEEKDAYS.filter((_, day) => tracker.weekdays.includes(day)).join(", ");
+}
+
+function extraLabel(summary: ExtraSummary, day: string) {
+  const parts = [];
+  if (summary.count) parts.push(`${summary.count} extra${summary.count === 1 ? "" : "s"} today`);
+  if (summary.latest)
+    parts.push(`${summary.count > 1 ? "Latest " : ""}${activityTime(summary.latest, day)}`);
+  if (summary.disputed)
+    parts.push(summary.count ? "Review conflict" : "Review conflicting extra logs");
+  return parts.join(" / ");
+}
+
 function todayRecordDay(records: Records, row: TrackerRow, today: string): string {
   if (row.tracker.schedule !== "weekly") return today;
   const first = weekStart(today);
@@ -97,6 +112,7 @@ export function Today({
   hasArchived,
   manageTrackers,
   history,
+  extraHistory,
   recordYesterday,
 }: Common & {
   add: () => void;
@@ -104,8 +120,11 @@ export function Today({
   manageTrackers: (archived: boolean) => void;
   recordYesterday: () => void;
   history: (row: TrackerRow, day: string) => void;
+  extraHistory: (trackerId: string) => void;
 }) {
   const today = localDay();
+  const [scheduledOnly, setScheduledOnly] = useState(false);
+  const extras = extraSummaries(records, today);
   const pinned = rows.filter((row) => row.tracker.pinned && !row.retired);
   const completions = completionsByTracker(records, today);
   const beforeToday = pinned.some((row) => row.tracker.schedule === "interval")
@@ -114,6 +133,9 @@ export function Today({
   const scheduled = pinned.filter((row) =>
     due(row.tracker, today, beforeToday?.get(row.trackerId)),
   );
+  const mixed = scheduled.length > 0 && scheduled.length < pinned.length;
+  const shown = mixed && scheduledOnly ? scheduled : pinned;
+  const scheduledIds = new Set(scheduled.map((row) => row.trackerId));
   const confirmed = scheduled.filter(
     (row) => statusFor(records, row, todayRecordDay(records, row, today)) === "confirmed",
   ).length;
@@ -136,6 +158,15 @@ export function Today({
             {confirmed}/{scheduled.length}
           </strong>
           <span>scheduled slots confirmed</span>
+          {mixed && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setScheduledOnly(!scheduledOnly)}
+            >
+              {scheduledOnly ? "Show all" : "Scheduled only"}
+            </button>
+          )}
         </div>
       )}
       {!pinned.length && (
@@ -168,7 +199,7 @@ export function Today({
         </div>
       )}
       <div className="quick-list">
-        {pinned.map((row) => {
+        {shown.map((row, index) => {
           const heading = category !== row.tracker.category;
           category = row.tracker.category;
           const recordDay = todayRecordDay(records, row, today);
@@ -179,27 +210,31 @@ export function Today({
             row.tracker.schedule === "interval"
               ? intervalDueDay(row.tracker, completion, today)
               : null;
-          const label =
-            row.slot.name || row.slot.time
-              ? [row.slot.name, row.slot.time].filter(Boolean).join(" / ")
-              : ago(completion?.last ?? null);
+          const scheduledToday = scheduledIds.has(row.trackerId);
+          const summary =
+            shown[index + 1]?.trackerId !== row.trackerId &&
+            extras.get(`${row.trackerId}/${today}`);
+          const extraText = summary && extraLabel(summary, today);
+          const meta = [row.slot.name, row.slot.time];
+          if (row.tracker.schedule === "weekly") meta.push("This week");
+          const showHistory = !row.slot.name && !row.slot.time && (completion?.last || !mixed);
+          if (row.tracker.schedule === "weekly" || showHistory)
+            meta.push(ago(completion?.last ?? null));
+          if (row.tracker.schedule === "interval") meta.push(intervalLabel(next, today));
+          else if (row.tracker.schedule === "as-needed") meta.push("As needed");
+          else if (row.tracker.schedule === "weekdays" && !scheduledToday)
+            meta.push("Off today", weekdayLabel(row.tracker));
+          else if (mixed && row.tracker.schedule !== "weekly" && state !== "confirmed")
+            meta.push(state === "unknown" ? "Due today" : "Scheduled today");
+          if (state === "confirmed" && value?.occurredAt)
+            meta.push(activityTime(value.occurredAt, recordDay));
           return (
             <div key={`${row.trackerId}/${row.slot.id}`}>
               {heading && <h2 className="section-label">{category || "Personal"}</h2>}
               <div className="log-row">
                 <button type="button" className="item-copy" onClick={() => history(row, recordDay)}>
                   <span className="item-name">{row.tracker.name}</span>
-                  <span className="item-meta">
-                    {row.tracker.schedule === "weekly"
-                      ? [row.slot.name, row.slot.time, "This week", ago(completion?.last ?? null)]
-                          .filter(Boolean)
-                          .join(" / ")
-                      : label}
-                    {row.tracker.schedule === "interval" && ` / ${intervalLabel(next, today)}`}
-                    {state === "confirmed" && value?.occurredAt
-                      ? ` / ${activityTime(value.occurredAt, recordDay)}`
-                      : ""}
-                  </span>
+                  <span className="item-meta">{meta.filter(Boolean).join(" / ")}</span>
                 </button>
                 <StatusButton
                   state={state}
@@ -212,6 +247,17 @@ export function Today({
                   }}
                 />
               </div>
+              {extraText && (
+                <button
+                  type="button"
+                  className="text-button today-extras"
+                  aria-label={`${extraText} for ${row.tracker.name}`}
+                  onClick={() => extraHistory(row.trackerId)}
+                >
+                  <History />
+                  {extraText}
+                </button>
+              )}
             </div>
           );
         })}
@@ -254,15 +300,7 @@ export function Weeks({
   const [start, setStart] = useState(weekStart(today));
   const [count, setCount] = useState(1);
   const [selected, setSelected] = useState(today);
-  const extrasByDay = new Map<string, number>();
-  for (const record of records.values()) {
-    if (record.kind !== "event" || !record.value) continue;
-    const value = record.value as ExtraEvent;
-    if (!value.deleted) {
-      const key = `${value.trackerId}/${value.day}`;
-      extrasByDay.set(key, (extrasByDay.get(key) ?? 0) + 1);
-    }
-  }
+  const extrasByDay = extraSummaries(records);
   const firstSlot = new Map<string, string>();
   for (const row of rows)
     if (!firstSlot.has(row.trackerId)) firstSlot.set(row.trackerId, row.slot.id);
@@ -398,7 +436,7 @@ export function Weeks({
                         )}
                         extraCount={
                           firstSlot.get(row.trackerId) === row.slot.id
-                            ? (extrasByDay.get(`${row.trackerId}/${day}`) ?? 0)
+                            ? (extrasByDay.get(`${row.trackerId}/${day}`)?.count ?? 0)
                             : 0
                         }
                         state={state}

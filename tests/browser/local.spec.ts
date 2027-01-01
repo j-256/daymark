@@ -329,3 +329,50 @@ test("a late repeat starts its next interval on the actual completion day", asyn
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(row).toContainText("Due since 2026-10-08");
 });
+
+test("distinguishes off-day logging and shows today's extras once per tracker", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-10-23T12:00:00"));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Add tracker").first().click();
+  await page.getByLabel("Tracker name").fill("Strength");
+  await page.getByRole("combobox", { name: "Schedule" }).selectOption("weekdays");
+  for (const day of ["Tuesday", "Thursday", "Friday"]) await page.getByLabel(day).uncheck();
+  await page.getByLabel("Slot name 1").fill("Morning");
+  await button("Add time slot").click();
+  await page.getByLabel("Slot name 2").fill("Evening");
+  await button("Save tracker").click();
+  await tracker(page, "Stretch");
+  const summary = page.locator(".summary strong");
+  const off = page.locator(".log-row").filter({ hasText: "Strength" });
+  await expect(off.first()).toContainText("Off today / Mon, Wed");
+  await expect(page.locator(".log-row").last()).toContainText("Due today");
+  await off.first().locator(".status-button").click();
+  await expect(summary).toHaveText("0/1");
+  await button("Scheduled only").click();
+  await expect(off).toHaveCount(0);
+  await page.locator(".log-row .status-button").click();
+  await expect(summary).toHaveText("1/1");
+  await button("Show all").click();
+  for (const time of ["12:30", "09:10"]) {
+    await button("Log another occurrence").click();
+    await button("Strength").click();
+    await page.getByLabel("Time (optional)").fill(time);
+    await button("Log occurrence").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  const extras = page.locator(".today-extras");
+  await expect(extras).toHaveCount(1);
+  await expect(extras).toContainText("2 extras today / Latest 12:30");
+  await expect(summary).toHaveText("1/1");
+  await expect(off.last().locator(".status-button")).toHaveAttribute("data-state", "unknown");
+  expect(await page.locator("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await extras.click();
+  await expect(page.getByRole("dialog").locator("article")).toHaveCount(3);
+  await button("Close").click();
+  await button("Trackers").click();
+  await expect(page.locator(".tracker-row").first()).toContainText("Mon, Wed");
+});

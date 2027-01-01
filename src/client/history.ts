@@ -8,6 +8,37 @@ import type {
   Tracker,
 } from "../shared/model";
 
+export interface ExtraSummary {
+  count: number;
+  latest: string | null;
+  disputed: boolean;
+}
+
+export function extraSummaries(records: Map<string, RecordState>, day?: string) {
+  const result = new Map<string, ExtraSummary>();
+  for (const record of records.values()) {
+    if (record.kind !== "event") continue;
+    for (const head of record.heads) {
+      const event = head.value as ExtraEvent;
+      if (event.deleted || (day && event.day !== day)) continue;
+      const key = `${event.trackerId}/${event.day}`;
+      const summary = result.get(key) ?? { count: 0, latest: null, disputed: false };
+      if (record.conflict) summary.disputed = true;
+      else {
+        summary.count++;
+        if (
+          event.occurredAt &&
+          (!summary.latest || Date.parse(event.occurredAt) > Date.parse(summary.latest))
+        )
+          summary.latest = event.occurredAt;
+      }
+      result.set(key, summary);
+      if (!record.conflict) break;
+    }
+  }
+  return result;
+}
+
 export function extraRecords(
   records: Map<string, RecordState>,
   trackerId: string,

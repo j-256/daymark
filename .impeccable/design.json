@@ -438,7 +438,7 @@
       "name": "Text action",
       "kind": "button",
       "refersTo": "text-button",
-      "description": "Open a secondary task from a row or section.",
+      "description": "Open a secondary task from a row or section. Today groups extra occurrences in one action below a tracker's last slot.",
       "html": "<button type=\"button\" class=\"ds-text\">Details</button>",
       "css": ".ds-text {font:inherit; color:var(--green); border:0; padding:0 6px; min-height:44px; background:transparent;} .ds-text:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }"
     },
@@ -489,7 +489,7 @@
     "keyCharacteristics": [
       "One row per item or slot, with a consistent place to look for its state.",
       "A compact visible mark inside a larger tap target.",
-      "The same symbols in Today, Weeks, and Journal."
+      "The same symbols in Today, Weeks, and Journal. Schedule labels explain which marks count toward progress."
     ],
     "rules": [
       {

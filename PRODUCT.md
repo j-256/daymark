@@ -20,7 +20,7 @@ The same record serves the person checking a routine today and looking it up lat
 
 ## Operating Context
 
-People log activities as they happen, record a missed entry for yesterday directly from Today, and use Weeks to review or correct a particular day. Tracker history brings recent slots, notes, and extra occurrences together. People can edit a specific record or review its conflict directly from that list. When someone remembers only a detail, Journal searches across trackers and dates. They can see the rest of a matching day, correct an entry, and return to their results. Patterns helps them see frequency and gaps over time. Inventory shows how much of a supply is left.
+Today separates scheduled progress from optional logging. People can show just the scheduled slots or see off-day activities alongside them. Each tracker lists today's extra count and the latest known extra time. People log activities as they happen, record a missed entry for yesterday directly from Today, and use Weeks to review or correct a particular day. Tracker history brings recent slots, notes, and extra occurrences together. People can edit a specific record or review its conflict directly from that list. When someone remembers only a detail, Journal searches across trackers and dates. They can see the rest of a matching day, correct an entry, and return to their results. Patterns helps them see frequency and gaps over time. Inventory shows how much of a supply is left.
 
 ## Capabilities and Constraints
 
