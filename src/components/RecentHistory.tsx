@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { activityTime } from "../client/entry-time";
 import { buildJournal } from "../client/journal";
-import type { Operation, RecordState, Tracker } from "../shared/model";
+import { localDay, type Operation, type RecordState, type Tracker } from "../shared/model";
+import type { EntrySelection } from "./EntryForm";
+import { HistoryAction } from "./Journal";
 import { Sheet, StatusIcon } from "./ui";
+import { selectionFor, statusFor, type TrackerRow } from "./Views";
 
 const PAGE_SIZE = 20;
 
@@ -12,6 +15,7 @@ export function RecentHistory({
   records,
   operations,
   close,
+  selected,
   edit,
   review,
 }: {
@@ -20,16 +24,26 @@ export function RecentHistory({
   records: Map<string, RecordState>;
   operations: Operation[];
   close: () => void;
-  edit?: () => void;
-  review: () => void;
+  selected?: { row: TrackerRow; day: string };
+  edit: (selection: EntrySelection) => void;
+  review: (key: string) => void;
 }) {
   const [count, setCount] = useState(PAGE_SIZE);
   const items = buildJournal(records, operations, trackerId);
+  const target = selected && selectionFor(records, selected.row, selected.day);
+  const conflicted = selected && statusFor(records, selected.row, selected.day) === "conflict";
   return (
     <Sheet title={`Recent history / ${tracker.name}`} close={close}>
-      {edit && (
-        <button className="text-button" type="button" onClick={edit}>
-          Edit selected entry
+      {target && (
+        <button
+          className="text-button"
+          type="button"
+          onClick={() =>
+            conflicted ? review(`entry/${trackerId}/${target.day}/${target.slot.id}`) : edit(target)
+          }
+        >
+          {conflicted ? "Review" : "Edit"} {target.day === localDay() ? "today" : target.day}
+          {target.slot.name || target.slot.time ? ` / ${target.slot.name || target.slot.time}` : ""}
         </button>
       )}
       {!items.length && <p className="hint">No recorded history yet.</p>}
@@ -50,11 +64,7 @@ export function RecentHistory({
             </p>
             {item.note && <p className="history-note">{item.note}</p>}
           </div>
-          {item.state === "conflict" && (
-            <button className="text-button" type="button" onClick={review}>
-              Review
-            </button>
-          )}
+          <HistoryAction item={item} records={records} edit={edit} review={review} />
         </article>
       ))}
       {items.length > count && (

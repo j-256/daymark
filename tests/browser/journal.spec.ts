@@ -298,3 +298,34 @@ test("keeps the local clock date when correcting a slot and an extra after trave
     await expect(row.locator("time")).toHaveAttribute("datetime", instant);
   }
 });
+
+test("separates the Today shortcut from dated history, including retired slots and extras", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2024-03-01T18:00:00Z"));
+  const morning = operation([walk], "tracker", "walk", { ...tracker, name: "Walk", pinned: true });
+  await openJournal(page, [
+    walk,
+    morning,
+    extra,
+    garden,
+    retired,
+    entry("plants", day, "Retired note"),
+  ]);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Today").click();
+  await page.locator(".log-row .item-copy").click();
+  await expect(button("Edit today / Morning")).toBeVisible();
+  await button("Edit Walk, Extra occurrence, 2024-02-29").click();
+  await expect(page.getByLabel("Date", { exact: true })).toHaveValue(day);
+  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue("After lunch");
+  await button("Close").click();
+  await button("Trackers").click();
+  await page.getByLabel("Show archived trackers").check();
+  await button("Recent history for Garden").click();
+  await button("Edit Garden, Morning / Retired slot, 2024-02-29").click();
+  await page.getByRole("textbox", { name: "Notes" }).fill("Corrected note");
+  await button("Save entry").click();
+  await button("Journal").click();
+  await expect(page.getByText("Corrected note")).toBeVisible();
+});
