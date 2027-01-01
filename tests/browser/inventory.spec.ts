@@ -272,3 +272,58 @@ test("records yesterday offline without changing today's slot and restores linke
   await expect(history).toContainText("Confirmed");
   await expect(history.locator("time")).toHaveCount(1);
 });
+
+test("undoes offline extra logs and their deletion from Journal without touching the slot", async ({
+  page,
+  context,
+}) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await addMedication(page);
+  await button("Add tracker").first().click();
+  await page.getByLabel("Tracker name").fill("Test dose");
+  await page
+    .getByRole("combobox", { name: "Inventory item" })
+    .selectOption({ label: "Test medication" });
+  await button("Save tracker").click();
+  await button("Today").click();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  const logExtra = async () => {
+    await button("Log another occurrence").click();
+    await button("Test dose").click();
+    await page.getByRole("textbox", { name: "Notes" }).fill("With breakfast");
+    await button("Log occurrence").click();
+    await expect(page.getByRole("status")).toContainText("Extra occurrence logged");
+  };
+  await logExtra();
+  await inventory(page);
+  const quantity = page.locator(".stock-quantity");
+  await expect(quantity).toHaveText("4 tablets left");
+  await button("Undo").click();
+  await expect(quantity).toHaveText("5 tablets left");
+  await button("Today").click();
+  await logExtra();
+  await button("Journal").click();
+  await page.getByRole("button", { name: /Edit Test dose, Extra occurrence/ }).click();
+  await page.getByRole("textbox", { name: "Notes" }).fill("Unsaved draft");
+  await button("Delete extra occurrence").click();
+  await expect(page.locator(".journal-entry")).toHaveCount(0);
+  await inventory(page);
+  await expect(quantity).toHaveText("5 tablets left");
+  await button("Undo").click();
+  await expect(quantity).toHaveText("4 tablets left");
+  await page.reload();
+  await button("Journal").click();
+  await expect(page.locator(".journal-entry")).toContainText("With breakfast");
+  await button("Today").click();
+  await expect(quick(page)).toHaveAttribute("data-state", "unknown");
+  await button("Weeks").click();
+  await button("Details for Test dose").click();
+  await button("Log extra occurrence").click();
+  await button("Log occurrence").click();
+  const details = page.getByRole("dialog");
+  await expect(details.locator(".history-extra")).toHaveCount(2);
+  await details.getByRole("button", { name: "Undo" }).click();
+  await expect(details.locator(".history-extra")).toHaveCount(1);
+});

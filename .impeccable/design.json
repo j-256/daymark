@@ -396,7 +396,7 @@
       {
         "name": "Undo message",
         "value": "0 3px 18px var(--shadow)",
-        "purpose": "Lifts transient feedback above the view."
+        "purpose": "Lifts transient feedback above the tabs or inside an open sheet for extra logs."
       }
     ],
     "motion": [

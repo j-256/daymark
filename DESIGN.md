@@ -190,7 +190,7 @@ Controls have small corner radii. A Today mark is a 32px rounded square centered
 - **Workspace indicator.** A small icon and short label identify the workspace or sync state in the top bar. A spinning sync icon stops rotating when reduced motion is requested. The test build labels this control Preview and uses a blue calendar with a play symbol for its launcher icon.
 - **Navigation.** Give each destination an equal share of the bottom bar. Stack its icon over the label. Keep the system's bottom safe area below the controls.
 - **Inventory card.** Group the name, remaining quantity, and stock actions in one bordered surface. Keep a low-stock label or review action beside the name.
-- **Undo.** Place the transient message just above the tabs. Use an ink background, contrasting text, and an underlined action aligned to the right.
+- **Undo.** Place the transient message just above the tabs. If an extra log changes while a sheet stays open, keep Undo inside that sheet so the action remains reachable. Use an ink background, contrasting text, and an underlined action aligned to the right.
 
 ## Do's and Don'ts
 
