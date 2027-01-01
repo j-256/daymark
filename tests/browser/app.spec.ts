@@ -229,7 +229,7 @@ test("keeps named slots and extra occurrence notes in day history", async ({ pag
   await signIn(page, email);
   await createTracker(page, "Stretch");
   await page.locator(".log-row").filter({ hasText: "Stretch" }).locator(".item-copy").click();
-  await page.getByRole("button", { name: "Edit selected entry" }).click();
+  await page.getByRole("button", { name: "Edit today", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Stretch", exact: true })).toBeVisible();
   await expect(page.getByLabel("Date", { exact: true })).toHaveAttribute("readonly", "");
   await page.getByLabel("Log an extra occurrence").check();
@@ -239,7 +239,7 @@ test("keeps named slots and extra occurrence notes in day history", async ({ pag
   await expect(page.getByRole("dialog", { name: "Recent history / Stretch" })).toContainText(
     "After swimming",
   );
-  await page.getByRole("button", { name: "Edit selected entry" }).click();
+  await page.getByRole("button", { name: "Edit today", exact: true }).click();
   await expect(page.getByText("After swimming", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Delete extra occurrence", exact: true }).click();
   await expect(page.getByText("After swimming", { exact: true })).toHaveCount(0);
@@ -413,7 +413,7 @@ test("preserves an existing instant when saving only a note", async ({ page, req
     },
   ]);
   await page.locator(".log-row").filter({ hasText: "Pills" }).locator(".item-copy").click();
-  await page.getByRole("button", { name: "Edit selected entry" }).click();
+  await page.getByRole("button", { name: "Edit today / Morning", exact: true }).click();
   await page.getByLabel("Notes", { exact: true }).fill("Only the note changed");
   const upload = page.waitForRequest(
     (request) =>

@@ -165,23 +165,69 @@ function highlighted(text: string, pattern: RegExp | null) {
   return [...parts, text.slice(offset)];
 }
 
+interface HistoryActions {
+  records: Records;
+  edit: (selection: EntrySelection) => void;
+  review: (key: string) => void;
+}
+
+export function HistoryAction({
+  item,
+  records,
+  edit,
+  review,
+}: HistoryActions & { item: JournalItem }) {
+  const action = item.reviewKey ? "Review" : "Edit";
+  if (!item.reviewKey && (!item.tracker || (item.slotId && !item.slot))) return null;
+  const open = () => {
+    if (item.reviewKey) return review(item.reviewKey);
+    const { trackerId, tracker, slot, day } = item;
+    if (!tracker) return;
+    if (slot) return edit(selectionFor(records, { trackerId, tracker, slot }, day));
+    const record = records.get(`event/${item.key}`);
+    if (!record?.value) return;
+    const event = record.value as ExtraEvent;
+    edit({
+      trackerId,
+      tracker,
+      slot: tracker.slots[0],
+      day,
+      eventKey: item.key,
+      parents: record.heads.map((head) => head.id),
+      value: {
+        state: "confirmed",
+        note: event.note,
+        occurredAt: event.occurredAt,
+        inventory: event.inventory,
+      },
+    });
+  };
+  return (
+    <button
+      type="button"
+      className="text-button"
+      aria-label={`${action} ${item.name}, ${item.slotLabel}, ${item.day}`}
+      onClick={open}
+    >
+      {action}
+    </button>
+  );
+}
+
 function JournalRow({
   item,
   pattern,
   match,
-  open,
-}: {
+  ...actions
+}: HistoryActions & {
   item: JournalItem;
   pattern: RegExp | null;
   match: boolean;
-  open: () => void;
 }) {
-  const action = item.reviewKey ? "Review" : "Edit";
   const status =
     item.state === "conflict"
       ? "Conflicting edits"
       : item.state[0].toUpperCase() + item.state.slice(1);
-  const canOpen = item.reviewKey || (item.tracker && (!item.slotId || item.slot));
   return (
     <article className="journal-entry" data-state={item.state}>
       <div className="history-copy">
@@ -201,16 +247,7 @@ function JournalRow({
           <time dateTime={item.occurredAt}>{activityTime(item.occurredAt, item.day)}</time>
         )}
       </div>
-      {canOpen && (
-        <button
-          type="button"
-          className="text-button"
-          aria-label={`${action} ${item.name}, ${item.slotLabel}, ${item.day}`}
-          onClick={open}
-        >
-          {action}
-        </button>
-      )}
+      <HistoryAction item={item} {...actions} />
     </article>
   );
 }
@@ -220,12 +257,7 @@ export function Journal({
   operations,
   edit,
   review,
-}: {
-  records: Records;
-  operations: Operation[];
-  edit: (selection: EntrySelection) => void;
-  review: (key: string) => void;
-}) {
+}: HistoryActions & { operations: Operation[] }) {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [period, setPeriod] = useState("");
   const [wholeDay, setWholeDay] = useState("");
@@ -261,29 +293,6 @@ export function Journal({
   const reset = () => {
     setFilters(DEFAULT_FILTERS);
     choose("");
-  };
-  const open = (item: JournalItem) => {
-    if (item.reviewKey) return review(item.reviewKey);
-    const { trackerId, tracker, slot, day } = item;
-    if (!tracker) return;
-    if (slot) return edit(selectionFor(records, { trackerId, tracker, slot }, day));
-    const record = records.get(`event/${item.key}`);
-    if (!record?.value) return;
-    const event = record.value as ExtraEvent;
-    edit({
-      trackerId,
-      tracker,
-      slot: tracker.slots[0],
-      day,
-      eventKey: item.key,
-      parents: record.heads.map((head) => head.id),
-      value: {
-        state: "confirmed",
-        note: event.note,
-        occurredAt: event.occurredAt,
-        inventory: event.inventory,
-      },
-    });
   };
   const scope = !period ? "All dates" : scopedDay ? dayName(period) : monthName(period);
   const filtered = filters.query || filters.trackerId || filters.kind !== "all" || period;
@@ -426,7 +435,9 @@ export function Journal({
                     item={item}
                     pattern={!matching || matching.has(item) ? matches.highlight : null}
                     match={Boolean(matching?.has(item))}
-                    open={() => open(item)}
+                    records={records}
+                    edit={edit}
+                    review={review}
                   />
                 ))}
               </div>

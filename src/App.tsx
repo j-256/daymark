@@ -595,19 +595,15 @@ export function App() {
           records={records}
           operations={daymark.operations}
           close={() => setRecent(null)}
-          review={() => {
+          selected={recentRow && recentDay ? { row: recentRow, day: recentDay } : undefined}
+          review={(key) => {
             setRecent(null);
-            setReview(true);
+            setReview(key);
           }}
-          edit={
-            recentRow && recentDay
-              ? () => {
-                  setRecent(null);
-                  if (statusFor(records, recentRow, recentDay) === "conflict") setReview(true);
-                  else setEntryEdit(selectionFor(records, recentRow, recentDay));
-                }
-              : undefined
-          }
+          edit={(entry) => {
+            setRecent(null);
+            setEntryEdit(entry);
+          }}
         />
       )}
       {history && !entryEdit && !review && (

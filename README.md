@@ -2,7 +2,7 @@
 
 Daymark is a compact tracker for medications, chores, exercise, and home maintenance. It runs at [daymark.lasers.app](https://daymark.lasers.app) on Cloudflare Workers and D1.
 
-- Open a tracker name on Today to read its recent entries and notes across dates. Trackers also offers history for unpinned and archived items.
+- Open a tracker name on Today to edit the named slot or choose Edit beside a specific record in its history. Trackers also offers history for unpinned and archived items.
 - Search notes, tracker names, and slots across dates in [Journal](#journal), then open a matching day to see what else happened
 - Tap a Today status to confirm, with Undo for mistakes
 - Choose Record for yesterday on Today, then tap the slot you missed. Undo restores its previous state and linked stock. Select the slot name to edit its note or time.
