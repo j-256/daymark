@@ -103,7 +103,12 @@ export function App() {
         .sort((a, b) => a.value.order - b.value.order || a.value.name.localeCompare(b.value.name)),
     [records],
   );
-  const reminders = useReminders(admin ? null : daymark.store, allTrackers, daymark.online);
+  const canSchedule = daymark.account && daymark.sync.status !== "auth";
+  const reminders = useReminders(
+    !admin && (PREVIEW || canSchedule) ? daymark.store : null,
+    allTrackers,
+    daymark.online,
+  );
   const activeTrackers = allTrackers.filter((item) => !item.value.archived);
   const activeCategory = activeTrackers.some((item) => item.value.category === category)
     ? category

@@ -82,7 +82,7 @@ function validZone(zone: unknown): zone is string {
   }
 }
 
-export async function pushRoute(request: Request, env: Env) {
+export async function pushRoute(request: Request, env: Env, accountId: string) {
   const ip = request.headers.get("CF-Connecting-IP") ?? "local";
   if (!env.PUSH_LIMIT || !(await env.PUSH_LIMIT.limit({ key: ip })).success)
     throw new HttpError(429, "push_limit", "Too many notification changes. Try again in a minute.");
@@ -101,20 +101,31 @@ export async function pushRoute(request: Request, env: Env) {
       "invalid_schedule",
       "This push provider or schedule is not supported.",
     );
-  // The unguessable subscription endpoint is the device capability, never a URL parameter or log field
+  // Never put a subscription endpoint in a URL or log field
   if (!rules.length) {
-    await env.DB.prepare("DELETE FROM push_schedules WHERE endpoint = ?").bind(endpoint).run();
+    await env.DB.prepare("DELETE FROM push_schedules WHERE endpoint = ? AND account_id = ?")
+      .bind(endpoint, accountId)
+      .run();
   } else {
     if (!validZone(timeZone))
       throw new HttpError(400, "invalid_zone", "Unsupported reminder time zone.");
     await credentials(env);
     const now = Date.now();
     const next = Math.min(...rules.map((rule) => nextOccurrence(rule, timeZone, now)));
-    await env.DB.prepare(`INSERT INTO push_schedules (endpoint, revision, next_at, remaining)
-      VALUES (?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET
-      revision=excluded.revision, next_at=excluded.next_at, remaining=excluded.remaining`)
-      .bind(endpoint, crypto.randomUUID(), next, JSON.stringify({ timeZone, rules }))
-      .run();
+    const saved =
+      await env.DB.prepare(`INSERT INTO push_schedules (endpoint, revision, next_at, remaining, account_id)
+      SELECT ?, ?, ?, ?, id FROM "user" WHERE id = ? AND NOT COALESCE(banned, 0)
+      ON CONFLICT(endpoint) DO UPDATE SET revision=excluded.revision,
+        next_at=excluded.next_at, remaining=excluded.remaining, account_id=excluded.account_id
+      WHERE push_schedules.account_id IS NULL OR push_schedules.account_id=excluded.account_id`)
+        .bind(endpoint, crypto.randomUUID(), next, JSON.stringify({ timeZone, rules }), accountId)
+        .run();
+    if (!saved.meta.changes)
+      throw new HttpError(
+        409,
+        "push_account",
+        "This device cannot register reminders for this account.",
+      );
   }
   return json({ ok: true });
 }
@@ -203,7 +214,8 @@ export async function deliverReminders(env: Env, now = Date.now()) {
   };
   try {
     const { results } = await env.DB.prepare(
-      "SELECT * FROM push_schedules WHERE next_at <= ? ORDER BY next_at LIMIT ?",
+      `SELECT p.* FROM push_schedules p JOIN "user" u ON u.id = p.account_id
+       WHERE p.next_at <= ? AND NOT COALESCE(u.banned, 0) ORDER BY p.next_at LIMIT ?`,
     )
       .bind(now, BATCH + 1)
       .all<ScheduleRow>();
@@ -235,7 +247,8 @@ export async function deliverReminders(env: Env, now = Date.now()) {
       // Claim this minute once even when cron invocations overlap or a device edits its schedule
       enter("claim");
       const claim = env.DB.prepare(
-        "UPDATE push_schedules SET next_at=? WHERE endpoint=? AND revision=? AND next_at=?",
+        `UPDATE push_schedules SET next_at=? WHERE endpoint=? AND revision=? AND next_at=?
+         AND EXISTS (SELECT 1 FROM "user" WHERE id=push_schedules.account_id AND NOT COALESCE(banned, 0))`,
       ).bind(window?.next ?? now + DAY, endpoint, revision, next_at);
       if (!(await claim.run()).meta.changes || !window) continue;
       const last = window.latest;

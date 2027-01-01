@@ -233,7 +233,7 @@ export function Trackers({
                     </>
                   ) : (
                     <>
-                      {!archived && (
+                      {!archived && reminders.available && (
                         <button
                           type="button"
                           className="icon-button"
@@ -282,7 +282,7 @@ export function Trackers({
           );
         })}
       </ol>
-      {target && (
+      {target && reminders.available && (
         <ReminderSheet item={target} reminders={reminders} close={() => setReminderId(undefined)} />
       )}
       {review && (

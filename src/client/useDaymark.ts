@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { heads, type Kind, type Operation, type Value } from "../shared/model";
 import { type Account, api } from "./api";
 import { PREVIEW } from "./preview";
-import { clearReminderDetails } from "./reminders";
+import { disconnectReminders } from "./reminders";
 import { LOCAL_WORKSPACE_ID, type LocalChange, openStore, type Store } from "./storage";
 import { SyncEngine, type SyncState } from "./sync";
 
@@ -49,7 +49,7 @@ export function useDaymark() {
     try {
       localStorage.setItem(ACCOUNT_KEY, JSON.stringify(data.account));
     } catch {}
-    if (activeAccount.current !== data.account.id) await clearReminderDetails().catch(() => {});
+    if (activeAccount.current !== data.account.id) await disconnectReminders().catch(() => {});
     if (version !== sessionRequest.current) return data.account;
     setAccount(data.account);
     return data.account;
@@ -190,12 +190,12 @@ export function useDaymark() {
   };
   const signOut = async () => {
     sessionRequest.current++;
+    await disconnectReminders(workspaceId).catch(() => {});
     await api("/api/auth/sign-out", {});
     try {
       localStorage.removeItem(ACCOUNT_KEY);
     } catch {}
     engine.current?.stop();
-    await clearReminderDetails().catch(() => {});
     setAccount(null);
     setSync(initialSync);
   };

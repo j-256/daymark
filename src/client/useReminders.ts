@@ -2,12 +2,10 @@ import { useEffect, useState } from "react";
 import { REMINDER_CACHE as CACHE, SNAPSHOT, showReminder } from "../shared/push";
 import { api, message } from "./api";
 import { PREVIEW } from "./preview";
-import { planReminders, type Reminder, type ReminderTracker } from "./reminders";
+import { ENABLED, planReminders, type Reminder, type ReminderTracker, SENT } from "./reminders";
 import type { Store } from "./storage";
 import { currentWorkspace } from "./useDaymark";
 
-const ENABLED = "daymark-push-enabled";
-const SENT = "daymark-push-sent";
 const key = (workspace: string) => `daymark-reminders-${workspace}`;
 const blocked =
   "Notifications are blocked. Allow them for Daymark in your browser or device settings.";
@@ -17,10 +15,10 @@ const unsupported =
 function read(workspace: string): Reminder[] {
   return JSON.parse(localStorage.getItem(key(workspace)) ?? "[]");
 }
-function enabled() {
+function enabled(workspace: string) {
   if (PREVIEW) return false;
   try {
-    return localStorage.getItem(ENABLED) === "yes";
+    return localStorage.getItem(ENABLED) === workspace;
   } catch {
     return false;
   }
@@ -56,10 +54,10 @@ async function requestPermission() {
         : "Permission was not granted. Try again when ready.",
     );
 }
-async function subscribe() {
+async function subscribe(workspace: string) {
   await requestPermission();
   const sw = await registration();
-  const { publicKey } = await api<{ publicKey: string }>("/api/push");
+  const { publicKey } = await api<{ publicKey: string }>("/api/push", undefined, workspace);
   const old = await sw.pushManager.getSubscription();
   if (old) {
     const oldKey = old.options.applicationServerKey;
@@ -77,7 +75,7 @@ async function subscribe() {
 }
 
 async function publish(workspace: string, trackers: ReminderTracker[], force = false) {
-  if (currentWorkspace() !== workspace || !enabled()) return;
+  if (currentWorkspace() !== workspace || !enabled(workspace)) return;
   const { notices, rules } = planReminders(read(workspace), trackers);
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const cache = await caches.open(CACHE);
@@ -93,7 +91,7 @@ async function publish(workspace: string, trackers: ReminderTracker[], force = f
   const schedule = JSON.stringify(body);
   if (!force && localStorage.getItem(SENT) === schedule) return;
   localStorage.removeItem(SENT);
-  await api("/api/push", body);
+  await api("/api/push", body, workspace);
   localStorage.setItem(SENT, schedule);
 }
 
@@ -103,7 +101,7 @@ export function useReminders(store: Store | null, trackers: ReminderTracker[], o
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const active = enabled();
+  const active = !!workspace && enabled(workspace);
   const problem = support();
   let rules: Reminder[] = [];
   try {
@@ -190,13 +188,13 @@ export function useReminders(store: Store | null, trackers: ReminderTracker[], o
         return true;
       }
       if (PREVIEW && action !== "save") return false;
-      if (action === "enable") await subscribe();
+      if (action === "enable") await subscribe(workspace);
       await navigator.locks.request(CACHE, async () => {
         if (currentWorkspace() !== workspace) throw new Error("Workspace changed. Reopen Daymark.");
         if (action === "disable") {
           const sub = await (await registration()).pushManager.getSubscription();
           if (sub) {
-            await api("/api/push", { endpoint: sub.endpoint, rules: [] });
+            await api("/api/push", { endpoint: sub.endpoint, rules: [] }, workspace);
             await sub.unsubscribe();
           }
           await caches.delete(CACHE);
@@ -209,8 +207,8 @@ export function useReminders(store: Store | null, trackers: ReminderTracker[], o
           planReminders(updated, trackers);
           localStorage.setItem(key(workspace), JSON.stringify(updated));
         }
-        if (action === "enable") localStorage.setItem(ENABLED, "yes");
-        if (enabled()) await publish(workspace, trackers, true);
+        if (action === "enable") localStorage.setItem(ENABLED, workspace);
+        if (enabled(workspace)) await publish(workspace, trackers, true);
       });
       return true;
     } catch (e) {
@@ -221,6 +219,6 @@ export function useReminders(store: Store | null, trackers: ReminderTracker[], o
       setBusy(false);
     }
   }
-  return { active, rules, error, busy, change, problem, online };
+  return { available: !!workspace, active, rules, error, busy, change, problem, online };
 }
 export type Reminders = ReturnType<typeof useReminders>;

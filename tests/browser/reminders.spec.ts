@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { PASSWORD, signIn } from "./sign-in";
 
 test("saves separate notification preferences, displays private and named alerts, and turns delivery off", async ({
   page,
   context,
+  request,
 }) => {
   const schedules: { endpoint: string; timeZone: string; rules: unknown[] }[] = [];
 
@@ -25,8 +27,14 @@ test("saves separate notification preferences, displays private and named alerts
     PushManager.prototype.getSubscription = async () =>
       localStorage.getItem("test-subscription") ? (subscription as PushSubscription) : null;
   });
+  const email = await signIn(page, request);
+  const accountId = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("daymark-last-account-v1") ?? "{}").id,
+  );
+  expect(accountId).toBeTruthy();
   await page.route("**/api/push", async (route) => {
     const req = route.request();
+    expect(req.headers()["x-daymark-account"]).toBe(accountId);
     if (req.method() === "GET") return route.fulfill({ json: { publicKey: "test" } });
     schedules.push(req.postDataJSON());
     await route.fulfill({ json: { ok: true } });
@@ -124,11 +132,27 @@ test("saves separate notification preferences, displays private and named alerts
   await expect.poll(() => schedules.at(-1)?.rules).toEqual([]);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => schedules.at(-1)?.rules.length).toBe(1);
+  await page.goto("/#settings");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByTestId("local-status")).toBeVisible();
+  expect(schedules.at(-1)?.rules).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem("test-subscription"))).toBeNull();
+  expect(await page.evaluate(() => caches.has("daymark-reminders-v1"))).toBe(false);
+  await page.getByRole("button", { name: "Sign in for sync", exact: true }).click();
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByTestId("sync-status")).toHaveText("Synced");
+  await page.goto("/#settings");
+  await expect(page.getByText("Off for this device")).toBeVisible();
+  await page.getByRole("button", { name: "Enable notifications" }).click();
+  await expect.poll(() => schedules.at(-1)?.rules.length).toBe(1);
+  await page.goto("/#trackers");
   await page.getByRole("button", { name: "Delete Water plants", exact: true }).click();
   await page.getByRole("button", { name: "Delete permanently" }).click();
   await expect.poll(() => schedules.at(-1)?.rules).toEqual([]);
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("daymark-reminders-local-workspace")))
+    .poll(() => page.evaluate((id) => localStorage.getItem(`daymark-reminders-${id}`), accountId))
     .toBe("[]");
   await page.goto("/#settings");
   await page.getByRole("button", { name: "Turn off notifications" }).click();
@@ -137,11 +161,34 @@ test("saves separate notification preferences, displays private and named alerts
   expect(await page.evaluate(() => caches.has("daymark-reminders-v1"))).toBe(false);
 });
 
-test("explains blocked permission without trying to subscribe", async ({ page }) => {
+test("explains blocked permission without trying to subscribe", async ({ page, request }) => {
   await page.addInitScript(() =>
     Object.defineProperty(Notification, "permission", { get: () => "denied" }),
   );
+  await signIn(page, request);
   await page.goto("/#settings");
   await expect(page.getByText(/Notifications are blocked/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Enable notifications" })).toHaveCount(0);
+});
+
+test("signed-out tracking never offers push or publishes a legacy device schedule", async ({
+  page,
+}) => {
+  const pushes: string[] = [];
+  page.on("request", (req) => {
+    if (new URL(req.url()).pathname === "/api/push") pushes.push(req.method());
+  });
+  await page.addInitScript(() => localStorage.setItem("daymark-push-enabled", "yes"));
+  await page.goto("/#trackers");
+  await page.getByRole("button", { name: "Add tracker", exact: true }).first().click();
+  await page.getByLabel("Tracker name").fill("Local plants");
+  await page.getByRole("button", { name: "Save tracker" }).click();
+  await expect(
+    page.getByRole("button", { name: "Archive Local plants", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Reminders for/ })).toHaveCount(0);
+  await page.goto("/#settings");
+  await expect(page.getByText(/scheduled reminders require an invitation/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Enable notifications/ })).toHaveCount(0);
+  expect(pushes).toEqual([]);
 });

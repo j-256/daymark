@@ -13,12 +13,19 @@ export class ApiError extends Error {
     super(message);
   }
 }
-export async function api<T = Record<string, unknown>>(path: string, body?: unknown): Promise<T> {
+export async function api<T = Record<string, unknown>>(
+  path: string,
+  body?: unknown,
+  accountId?: string,
+): Promise<T> {
   const response = await fetch(path, {
     method: body === undefined ? "GET" : "POST",
     credentials: "same-origin",
     redirect: "manual",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(accountId ? { "X-Daymark-Account": accountId } : {}),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.headers.get("Content-Type")?.includes("application/json"))
