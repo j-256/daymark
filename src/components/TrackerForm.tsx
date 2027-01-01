@@ -4,7 +4,8 @@ import { message } from "../client/api";
 import { formatQuantity, parseQuantity, stockBalances } from "../client/inventory";
 import type { Daymark } from "../client/useDaymark";
 import type { Slot, Tracker } from "../shared/model";
-import { LIMITS, validateTracker } from "../shared/validation";
+import { LIMITS, QUANTITY_SCALE, validateTracker } from "../shared/validation";
+import { MedicationFields, medicationChanges } from "./Inventory";
 import { ErrorMessage, Sheet } from "./ui";
 
 export interface TrackerItem {
@@ -29,7 +30,12 @@ export function TrackerForm({
   const [schedule, setSchedule] = useState<Tracker["schedule"]>(item?.value.schedule ?? "daily");
   const [weekdays, setWeekdays] = useState(item?.value.weekdays ?? [1, 2, 3, 4, 5]);
   const [inventoryId, setInventoryId] = useState(item?.value.inventory?.itemId ?? "");
-  const [amount, setAmount] = useState(formatQuantity(item?.value.inventory?.quantity ?? 1000));
+  const [newAmount, setNewAmount] = useState<string | null>(null);
+  const addingMedication = newAmount !== null;
+  const [existingAmount, setExistingAmount] = useState(
+    formatQuantity(item?.value.inventory?.quantity ?? QUANTITY_SCALE),
+  );
+  const amount = newAmount ?? existingAmount;
   const supplies = [...stockBalances(daymark.operations).values()].filter(
     (stock) => !stock.item.archived || stock.id === inventoryId,
   );
@@ -46,11 +52,11 @@ export function TrackerForm({
           setBusy(true);
           const data = new FormData(event.currentTarget);
           try {
+            const medication = addingMedication ? medicationChanges(data) : null;
+            const itemId = medication?.id ?? inventoryId;
             const value = validateTracker({
               name: String(data.get("name")),
-              ...(inventoryId
-                ? { inventory: { itemId: inventoryId, quantity: parseQuantity(amount) } }
-                : {}),
+              ...(itemId ? { inventory: { itemId, quantity: parseQuantity(amount) } } : {}),
               category: String(data.get("category")),
               schedule,
               ...(schedule === "interval"
@@ -64,12 +70,15 @@ export function TrackerForm({
                 item?.value.order ??
                 daymark.operations.filter((op) => op.kind === "tracker").length,
             });
-            const saved = await daymark.save(
-              "tracker",
-              item?.id ?? crypto.randomUUID(),
-              value,
-              item?.parents ?? [],
-            );
+            const [saved] = await daymark.saveBatch([
+              {
+                kind: "tracker",
+                key: item?.id ?? crypto.randomUUID(),
+                value,
+                parents: item?.parents ?? [],
+              },
+              ...(medication?.changes ?? []),
+            ]);
             if (item) notify("Tracker updated");
             else {
               notify("Tracker added", async () => {
@@ -215,35 +224,63 @@ export function TrackerForm({
         </fieldset>
         <fieldset>
           <legend>Stock tracking (optional)</legend>
-          <label>
-            Inventory item
-            <select value={inventoryId} onChange={(event) => setInventoryId(event.target.value)}>
-              <option value="">Don't track stock</option>
-              {supplies.map((stock) => (
-                <option key={stock.id} value={stock.id}>
-                  {stock.item.name}
-                  {stock.item.archived ? " (archived)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          {inventoryId && (
+          {!addingMedication && supplies.length > 0 && (
             <label>
-              Quantity per occurrence
-              <input
-                type="text"
-                inputMode="decimal"
-                maxLength={24}
-                required
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-              />
+              Inventory item
+              <select value={inventoryId} onChange={(event) => setInventoryId(event.target.value)}>
+                <option value="">Don't track stock</option>
+                {supplies.map((stock) => (
+                  <option key={stock.id} value={stock.id}>
+                    {stock.item.name}
+                    {stock.item.archived ? " (archived)" : ""}
+                  </option>
+                ))}
+              </select>
             </label>
           )}
-          <p className="hint">
-            Each newly confirmed slot or extra log deducts this amount. Earlier entries keep their
-            recorded stock use.
-          </p>
+          <button
+            type="button"
+            className="text-button"
+            aria-expanded={addingMedication}
+            onClick={() => {
+              setNewAmount(addingMedication ? null : formatQuantity(QUANTITY_SCALE));
+              setError("");
+            }}
+          >
+            {addingMedication ? (
+              "Cancel new medication"
+            ) : (
+              <>
+                <Plus /> Add medication
+              </>
+            )}
+          </button>
+          {addingMedication && (
+            <div className="medication-fields">
+              <MedicationFields />
+            </div>
+          )}
+          {(inventoryId || addingMedication) && (
+            <>
+              <label>
+                Quantity per occurrence
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  maxLength={24}
+                  required
+                  value={amount}
+                  onChange={(event) =>
+                    (addingMedication ? setNewAmount : setExistingAmount)(event.target.value)
+                  }
+                />
+              </label>
+              <p className="hint">
+                Each newly confirmed slot or extra log deducts this amount. Earlier entries keep
+                their recorded stock use.
+              </p>
+            </>
+          )}
         </fieldset>
         <label className="check-label">
           <input type="checkbox" name="pinned" defaultChecked={item?.value.pinned ?? true} />
@@ -251,7 +288,7 @@ export function TrackerForm({
         </label>
         <ErrorMessage text={error} />
         <button type="submit" className="primary" disabled={busy}>
-          {busy ? "Saving..." : "Save tracker"}
+          {busy ? "Saving..." : addingMedication ? "Save tracker and medication" : "Save tracker"}
         </button>
       </form>
     </Sheet>

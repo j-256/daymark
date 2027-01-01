@@ -327,3 +327,57 @@ test("undoes offline extra logs and their deletion from Journal without touching
   await details.getByRole("button", { name: "Undo" }).click();
   await expect(details.locator(".history-extra")).toHaveCount(1);
 });
+
+test("creates and links stock in one offline tracker draft and keeps cancelled drafts out of inventory", async ({
+  page,
+  context,
+}) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const field = (name: string) => page.getByLabel(name, { exact: true });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await button("Add tracker").first().click();
+  await field("Tracker name").fill("Test dose");
+  await field("Slot name 1").fill("Morning");
+  await button("Add time slot").click();
+  await field("Slot name 2").fill("Evening");
+  await button("Add medication").click();
+  await field("Medication name").fill("Draft");
+  await button("Cancel new medication").click();
+  await expect(field("Slot name 2")).toHaveValue("Evening");
+  await expect(field("Tracker name")).toHaveValue("Test dose");
+  await button("Add medication").click();
+  await field("Medication name").fill("Vitamin");
+  await field("Quantity on hand").fill("6");
+  await field("Quantity per occurrence").fill("1.2345");
+  await button("Save tracker and medication").click();
+  await expect(page.getByRole("dialog")).toContainText("three decimal places");
+  await field("Quantity per occurrence").fill("0.5");
+  await button("Save tracker and medication").click();
+  await expect(page.locator(".log-row")).toHaveCount(2);
+  await page.reload();
+  await quick(page).first().click();
+  await inventory(page);
+  await expect(page.locator(".stock-card")).toHaveCount(1);
+  await expect(page.locator(".stock-quantity")).toHaveText("5.5 tablets left");
+  await button("Trackers").click();
+  await button("Edit Test dose").click();
+  await button("Add medication").click();
+  await field("Medication name").fill("Replacement");
+  await field("Quantity per occurrence").fill("2");
+  await button("Cancel new medication").click();
+  await expect(field("Quantity per occurrence")).toHaveValue("0.5");
+  await button("Add medication").click();
+  await field("Medication name").fill("Replacement");
+  await button("Close").click();
+  await inventory(page);
+  await expect(page.locator(".stock-card")).toHaveCount(1);
+  await button("Trackers").click();
+  await button("Edit Test dose").click();
+  await expect(
+    page.getByRole("combobox", { name: "Inventory item" }).locator("option:checked"),
+  ).toHaveText("Vitamin");
+  await expect(field("Quantity per occurrence")).toHaveValue("0.5");
+});

@@ -7,6 +7,7 @@ import {
   type StockBalance,
   stockBalances,
 } from "../client/inventory";
+import type { LocalChange } from "../client/storage";
 import type { Daymark } from "../client/useDaymark";
 import {
   type Entry,
@@ -15,10 +16,11 @@ import {
   materialize,
   type StockMovement,
 } from "../shared/model";
-import { validateInventory } from "../shared/validation";
+import { LIMITS, QUANTITY_SCALE, validateInventory } from "../shared/validation";
 import { ErrorMessage, Sheet } from "./ui";
 
 const HISTORY_PAGE_SIZE = 50;
+const DEFAULT_LOW_STOCK = 5 * QUANTITY_SCALE;
 const amountInput = { type: "text", inputMode: "decimal", maxLength: 24 } as const;
 const movementNames = {
   opening: "Opening stock",
@@ -180,6 +182,81 @@ export function Inventory({
   );
 }
 
+export function medicationChanges(data: FormData, item?: ItemEdit) {
+  const id = item?.balance.id ?? crypto.randomUUID();
+  const value = validateInventory({
+    name: String(data.get("medicationName")),
+    unit: String(data.get("unit")),
+    lowStock: parseQuantity(String(data.get("threshold"))),
+    archived: data.get("archived") === "on",
+  });
+  const changes: LocalChange[] = [
+    { kind: "inventory", key: id, value, parents: item?.parents ?? [] },
+  ];
+  const quantity = item ? 0 : parseQuantity(String(data.get("quantity")));
+  if (quantity)
+    changes.push({
+      kind: "stock",
+      key: crypto.randomUUID(),
+      value: { itemId: id, quantity, reason: "opening", day: localDay(), note: "", deleted: false },
+      parents: [],
+    });
+  return { id, changes };
+}
+
+export function MedicationFields({ item }: { item?: ItemEdit }) {
+  return (
+    <>
+      <label>
+        Medication name
+        <input
+          name="medicationName"
+          maxLength={LIMITS.name}
+          required
+          defaultValue={item?.balance.item.name}
+        />
+      </label>
+      <label>
+        Unit
+        <input
+          name="unit"
+          maxLength={24}
+          required
+          readOnly={Boolean(item)}
+          defaultValue={item?.balance.item.unit ?? "tablets"}
+        />
+      </label>
+      <p className="hint">Use one consistent unit, such as tablets, capsules, or mL.</p>
+      {!item && (
+        <label>
+          Quantity on hand
+          <input {...amountInput} name="quantity" required defaultValue="0" />
+        </label>
+      )}
+      <label>
+        Low stock at
+        <input
+          {...amountInput}
+          name="threshold"
+          required
+          defaultValue={formatQuantity(item?.balance.item.lowStock ?? DEFAULT_LOW_STOCK)}
+        />
+      </label>
+      {item && (
+        <label className="check-label">
+          <input type="checkbox" name="archived" defaultChecked={item.balance.item.archived} />
+          Archived
+        </label>
+      )}
+      {item && (
+        <p className="hint">
+          Archiving preserves stock history and deductions from existing linked trackers.
+        </p>
+      )}
+    </>
+  );
+}
+
 function MedicationForm({
   daymark,
   item,
@@ -202,37 +279,7 @@ function MedicationForm({
           setError("");
           const data = new FormData(event.currentTarget);
           try {
-            const value = validateInventory({
-              name: String(data.get("name")),
-              unit: String(data.get("unit")),
-              lowStock: parseQuantity(String(data.get("threshold"))),
-              archived: data.get("archived") === "on",
-            });
-            if (item) await daymark.save("inventory", item.balance.id, value, item.parents);
-            else {
-              const id = crypto.randomUUID();
-              const quantity = parseQuantity(String(data.get("quantity")));
-              await daymark.saveBatch([
-                { kind: "inventory", key: id, value, parents: [] },
-                ...(quantity
-                  ? [
-                      {
-                        kind: "stock" as const,
-                        key: crypto.randomUUID(),
-                        value: {
-                          itemId: id,
-                          quantity,
-                          reason: "opening" as const,
-                          day: localDay(),
-                          note: "",
-                          deleted: false,
-                        },
-                        parents: [],
-                      },
-                    ]
-                  : []),
-              ]);
-            }
+            await daymark.saveBatch(medicationChanges(data, item).changes);
             notify(item ? "Medication updated" : "Medication added");
             close();
           } catch (error) {
@@ -242,47 +289,7 @@ function MedicationForm({
           }
         }}
       >
-        <label>
-          Medication name
-          <input name="name" maxLength={80} required defaultValue={item?.balance.item.name} />
-        </label>
-        <label>
-          Unit
-          <input
-            name="unit"
-            maxLength={24}
-            required
-            readOnly={Boolean(item)}
-            defaultValue={item?.balance.item.unit ?? "tablets"}
-          />
-        </label>
-        <p className="hint">Use one consistent unit, such as tablets, capsules, or mL.</p>
-        {!item && (
-          <label>
-            Quantity on hand
-            <input {...amountInput} name="quantity" required defaultValue="0" />
-          </label>
-        )}
-        <label>
-          Low stock at
-          <input
-            {...amountInput}
-            name="threshold"
-            required
-            defaultValue={formatQuantity(item?.balance.item.lowStock ?? 5000)}
-          />
-        </label>
-        {item && (
-          <label className="check-label">
-            <input type="checkbox" name="archived" defaultChecked={item.balance.item.archived} />
-            Archived
-          </label>
-        )}
-        {item && (
-          <p className="hint">
-            Archiving preserves stock history and deductions from existing linked trackers.
-          </p>
-        )}
+        <MedicationFields item={item} />
         <ErrorMessage text={error} />
         <button type="submit" className="primary" disabled={busy}>
           {busy ? "Saving..." : "Save medication"}

@@ -699,7 +699,11 @@ textarea {
   font-size: 13px;
   margin-bottom: 16px;
 }
-form {
+.medication-fields {
+  margin-bottom: 13px;
+}
+form,
+.medication-fields {
   display: flex;
   flex-direction: column;
   gap: 13px;
