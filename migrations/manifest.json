@@ -15,6 +15,11 @@
       "name": "0003_push_schedules.sql",
       "sha256": "5a330ac517597237e379924b853b8de676c59e93e02ce1f2dd55e626c42bfe77",
       "mode": "automatic"
+    },
+    {
+      "name": "0004_push_accounts.sql",
+      "sha256": "14eec49e1ce80d9c4cb6bb323071cd670d23d89b928d2f6b63108f44ded3cd00",
+      "mode": "automatic"
     }
   ]
 }

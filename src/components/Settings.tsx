@@ -78,8 +78,9 @@ export function Settings({
           <h2>Local workspace</h2>
           <p>Free to use without an account. Your history stays in this browser.</p>
           <p className="hint">
-            Sync accounts are invite-only. Signing in opens a separate workspace and does not upload
-            your local history. Use a backup to transfer it when you choose.
+            Sync and scheduled reminders require an invitation. Signing in opens a separate
+            workspace and does not upload your local history. Use a backup to transfer it when you
+            choose.
           </p>
           <button type="button" className="secondary" disabled={!daymark.online} onClick={signIn}>
             Sign in for sync

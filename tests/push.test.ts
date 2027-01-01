@@ -5,6 +5,7 @@ import { convertV4MiniflareOptions, Miniflare, Response as WorkerResponse } from
 import { build } from "vite";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { DAY, MAX_RULES, MINUTE } from "../src/shared/push";
+import { createAuth } from "../worker/auth";
 import worker from "../worker/index";
 import { deliverReminders } from "../worker/push";
 import type { Env } from "../worker/types";
@@ -18,6 +19,23 @@ const subscription = { endpoint, timeZone: "UTC", rules: [daily] };
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 let runtime: Miniflare;
 let env: Env;
+interface Login {
+  id: string;
+  cookie: string;
+}
+let alice: Login;
+let bob: Login;
+
+async function signIn(bindings: Env, name: string) {
+  const auth = createAuth(bindings);
+  const email = `${name}@example.com`;
+  const password = "local-test-password-123!";
+  const { user } = await auth.api.createUser({ body: { name, email, password, role: "user" } });
+  const response = await auth.api.signInEmail({ body: { email, password }, asResponse: true });
+  const cookie = response.headers.get("set-cookie")?.split(";")[0];
+  if (!cookie) throw new Error("Missing test session");
+  return { id: user.id, cookie };
+}
 
 beforeAll(async () => {
   runtime = new Miniflare(
@@ -34,9 +52,12 @@ beforeAll(async () => {
   env = {
     DB,
     APP_ORIGIN: origin,
+    AUTH_SECRET: "local-test-only-auth-secret-at-least-32-characters",
     PUSH_LIMIT: { limit: async () => ({ success: true }) },
     VAPID_JWK: JSON.stringify(privateKey.export({ format: "jwk" })),
   } as unknown as Env;
+  alice = await signIn(env, "alice");
+  bob = await signIn(env, "bob");
 });
 afterEach(async () => {
   vi.unstubAllGlobals();
@@ -46,10 +67,15 @@ afterAll(async () => {
   await runtime.dispose();
 });
 
-const request = (body?: unknown, source = origin, bindings = env) =>
+const request = (body?: unknown, source = origin, bindings = env, login = alice) =>
   worker.fetch(
     new Request(`${origin}/api/push`, {
-      headers: { Origin: source, "Content-Type": "application/json" },
+      headers: {
+        Origin: source,
+        "Content-Type": "application/json",
+        Cookie: login.cookie,
+        "X-Daymark-Account": login.id,
+      },
       method: body ? "POST" : "GET",
       body: JSON.stringify(body),
     }),
@@ -57,7 +83,7 @@ const request = (body?: unknown, source = origin, bindings = env) =>
     {} as ExecutionContext,
   );
 
-it("returns only the public VAPID key and limits anonymous schedule writes", async () => {
+it("returns only the public VAPID key and limits account schedule writes", async () => {
   const { x, y } = publicKey.export({ format: "jwk" });
   expect(await (await request()).json()).toEqual({
     publicKey: Buffer.concat([
@@ -153,9 +179,9 @@ it("isolates unreadable schedules and reports failures without subscription addr
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   try {
     await env.DB.prepare(
-      "INSERT INTO push_schedules (endpoint, revision, next_at, remaining) VALUES (?, ?, ?, ?)",
+      "INSERT INTO push_schedules (endpoint, revision, next_at, remaining, account_id) VALUES (?, ?, ?, ?, ?)",
     )
-      .bind(`${endpoint}-invalid`, "test", now - MINUTE, "[]")
+      .bind(`${endpoint}-invalid`, "test", now - MINUTE, "[]", alice.id)
       .run();
     await request(subscription);
     await deliverReminders(env, now);
@@ -220,9 +246,10 @@ it("sends inside the configured Worker runtime without following provider redire
   try {
     const DB = (await instance.getD1Database("DB")) as unknown as D1Database;
     await applyMigrations(DB);
-    await request(subscription, origin, { ...env, DB });
+    const login = await signIn({ ...env, DB }, "runtime");
+    await request(subscription, origin, { ...env, DB }, login);
     const second = `${endpoint}-redirect`;
-    await request({ ...subscription, endpoint: second }, origin, { ...env, DB });
+    await request({ ...subscription, endpoint: second }, origin, { ...env, DB }, login);
     const response = await instance.dispatchFetch("https://test.invalid/");
     const report = await response.json();
     expect(calls.sort()).toEqual([endpoint, second]);
@@ -319,4 +346,55 @@ it("preserves the provider outcome when response cleanup fails", async () => {
   } finally {
     warn.mockRestore();
   }
+});
+
+it("rejects anonymous, mismatched, and cross-account push requests", async () => {
+  const limit = vi.fn(async () => ({ success: true }));
+  const bindings = { ...env, PUSH_LIMIT: { limit } };
+  const guest = { id: alice.id, cookie: "" };
+  for (const body of [undefined, subscription, { endpoint, rules: [] }]) {
+    expect((await request(body, origin, bindings, guest)).status).toBe(401);
+    expect((await request(body, origin, bindings, { ...bob, id: alice.id })).status).toBe(409);
+  }
+  expect(limit).not.toHaveBeenCalled();
+  expect((await request(subscription)).status).toBe(200);
+  expect((await request(subscription, origin, env, bob)).status).toBe(409);
+  await request({ endpoint, rules: [] }, origin, env, bob);
+  expect(await env.DB.prepare("SELECT account_id FROM push_schedules").first("account_id")).toBe(
+    alice.id,
+  );
+});
+
+it("skips unowned schedules and inactive accounts while delivering to active owners", async () => {
+  const send = vi.fn(async () => new Response(null, { status: 201 }));
+  vi.stubGlobal("fetch", send);
+  await env.DB.prepare(
+    "INSERT INTO push_schedules (endpoint,revision,next_at,remaining) VALUES (?,?,?,?)",
+  )
+    .bind(`${endpoint}-anonymous`, "old", now, JSON.stringify(subscription))
+    .run();
+  await request(subscription);
+  await request({ ...subscription, endpoint: `${endpoint}-bob` }, origin, env, bob);
+  await env.DB.prepare('UPDATE "user" SET banned = 1 WHERE id = ?').bind(bob.id).run();
+  try {
+    expect([401, 403]).toContain((await request(undefined, origin, env, bob)).status);
+    await deliverReminders(env, now);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(endpoint, expect.anything());
+  } finally {
+    await env.DB.prepare('UPDATE "user" SET banned = 0 WHERE id = ?').bind(bob.id).run();
+  }
+});
+
+it("keeps a schedule through session expiry and removes it with its owner", async () => {
+  const login = await signIn(env, "expiring");
+  expect((await request(subscription, origin, env, login)).status).toBe(200);
+  await env.DB.prepare('DELETE FROM "session" WHERE "userId" = ?').bind(login.id).run();
+  expect((await request(subscription, origin, env, login)).status).toBe(401);
+  const send = vi.fn(async () => new Response(null, { status: 201 }));
+  vi.stubGlobal("fetch", send);
+  await deliverReminders(env, now);
+  expect(send).toHaveBeenCalledTimes(1);
+  await env.DB.prepare('DELETE FROM "user" WHERE id = ?').bind(login.id).run();
+  expect(await env.DB.prepare("SELECT count(*) AS n FROM push_schedules").first("n")).toBe(0);
 });

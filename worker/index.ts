@@ -37,7 +37,6 @@ export default {
         request = new Request(request.url, { method: "POST", headers, body: JSON.stringify(body) });
       }
       if (path.startsWith("/api/admin/")) response = await adminRoute(request, env, ctx);
-      else if (path === "/api/push") response = await pushRoute(request, env);
       else if (path.startsWith("/api/auth/")) {
         if (!AUTH_PATHS.has(path)) throw new HttpError(404, "not_found", "Not found");
         if (path.endsWith("/sign-up/email"))
@@ -54,15 +53,18 @@ export default {
           registrationOpen: false,
           build: env.BUILD_ID ?? "development",
         });
-      else if (path === "/api/sync" || path === ERASE_PATH) {
+      else if (path === "/api/push" || path === "/api/sync" || path === ERASE_PATH) {
         const user = await account(request, env);
         if (request.headers.get("X-Daymark-Account") !== user.id)
           throw new HttpError(
             409,
             "account_changed",
-            "The signed-in account changed. Reopen Daymark before syncing.",
+            "The signed-in account changed. Reopen Daymark to continue.",
           );
-        response = await sync(request, env, user.id, requestId);
+        response =
+          path === "/api/push"
+            ? await pushRoute(request, env, user.id)
+            : await sync(request, env, user.id, requestId);
       } else if (path === "/api/health") {
         await account(request, env);
         await env.DB.prepare("SELECT 1").first();

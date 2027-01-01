@@ -80,7 +80,7 @@ export async function accessEmail(
 
 export async function account(request: Request, env: Env): Promise<Account> {
   const session = await createAuth(env).api.getSession({ headers: request.headers });
-  if (!session) throw new HttpError(401, "sign_in_required", "Sign in to continue syncing");
+  if (!session) throw new HttpError(401, "sign_in_required", "Sign in to continue");
   const user = await env.DB.prepare('SELECT id, name, email, role, banned FROM "user" WHERE id = ?')
     .bind(session.user.id)
     .first<Account & { banned: number }>();

@@ -9,9 +9,10 @@ import { ErrorMessage, Sheet } from "./ui";
 const previewHint =
   "Preview saves reminders on this device. You can test a notification now, but scheduled delivery is off.";
 const privacy =
-  "Daymark sends the schedule, time zone, and this device's push address. Activity and slot names stay on this device for notifications.";
+  "Daymark links the schedule, time zone, and this device's push address to your account. Notification text stays on this device.";
 
 export function NotificationSettings({ reminders: r }: { reminders: Reminders }) {
+  if (!r.available) return null;
   if (PREVIEW)
     return (
       <section className="settings-section">
@@ -31,8 +32,8 @@ export function NotificationSettings({ reminders: r }: { reminders: Reminders })
             : "Off for this device"}
       </p>
       <p className="hint">
-        Choose the bell beside a tracker in Trackers to set reminders. Reminders follow the last
-        workspace you opened. Reminders repeat while Daymark is closed. Open it online after
+        Choose the bell beside a tracker in Trackers to set reminders. Signing out turns off
+        reminders on this device. Reminders repeat while Daymark is closed. Open it online after
         changing time zones to update delivery.
       </p>
       <p className="hint">{privacy}</p>
