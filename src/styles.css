@@ -1591,6 +1591,11 @@ button.journal-date[aria-pressed="true"] {
   color: var(--muted);
   min-width: 60px;
 }
+.journal-state time {
+  max-width: 100px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
 .journal-entry button {
   min-width: 48px;
 }

@@ -1,3 +1,4 @@
+import { activityTime } from "../client/entry-time";
 import { extraRecords } from "../client/history";
 import { type Entry, type ExtraEvent, localDay } from "../shared/model";
 import type { EntrySelection } from "./EntryForm";
@@ -77,12 +78,7 @@ export function HistoryDetails({
                     ? "Conflicting edits"
                     : state[0].toUpperCase() + state.slice(1)}
                   {value?.occurredAt && (
-                    <time dateTime={value.occurredAt}>
-                      {new Date(value.occurredAt).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </time>
+                    <time dateTime={value.occurredAt}>{activityTime(value.occurredAt, day)}</time>
                   )}
                 </p>
                 {value?.note && <p className="history-note">{value.note}</p>}
@@ -116,12 +112,7 @@ export function HistoryDetails({
                 <>
                   <p className="muted">
                     {value?.occurredAt ? (
-                      <time dateTime={value.occurredAt}>
-                        {new Date(value.occurredAt).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </time>
+                      <time dateTime={value.occurredAt}>{activityTime(value.occurredAt, day)}</time>
                     ) : (
                       "Time not recorded"
                     )}

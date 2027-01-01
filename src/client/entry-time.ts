@@ -1,6 +1,22 @@
 import { localDay } from "../shared/model";
 
 export type TimeChoice = "earlier" | "later";
+export function clockDay(original: string | null, day: string) {
+  return original ? localDay(new Date(original)) : day;
+}
+
+export function activityTime(instant: string, day: string) {
+  const date = new Date(instant);
+  const clockDate = localDay(date);
+  const shifted = clockDate !== day;
+  const time = date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: shifted ? "short" : undefined,
+  });
+  return shifted ? `${clockDate} / ${time}` : time;
+}
+
 export function localInstants(day: string, time: string): string[] {
   if (!time) return [];
   const first = new Date(`${day}T${time}:00`);
@@ -24,6 +40,6 @@ export function savedInstant(
   choice: TimeChoice,
 ): string | null {
   if (!changed) return original;
-  const values = localInstants(day, time);
+  const values = localInstants(clockDay(original, day), time);
   return (choice === "later" ? values.at(-1) : values[0]) ?? null;
 }
