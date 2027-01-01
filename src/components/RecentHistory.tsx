@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { activityTime } from "../client/entry-time";
 import { buildJournal } from "../client/journal";
 import type { Operation, RecordState, Tracker } from "../shared/model";
 import { Sheet, StatusIcon } from "./ui";
@@ -44,12 +45,7 @@ export function RecentHistory({
                 ? "Conflicting edits"
                 : item.state[0].toUpperCase() + item.state.slice(1)}
               {item.occurredAt && (
-                <time dateTime={item.occurredAt}>
-                  {new Date(item.occurredAt).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </time>
+                <time dateTime={item.occurredAt}>{activityTime(item.occurredAt, item.day)}</time>
               )}
             </p>
             {item.note && <p className="history-note">{item.note}</p>}

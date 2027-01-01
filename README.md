@@ -65,6 +65,8 @@ Choose **Show full day** beside a match to bring in other entries from that date
 
 Use **Edit** to correct a slot or the time and notes on an extra occurrence. Editing an extra keeps its recorded day and original stock use. **Review** opens the selected conflict. A disputed entry shows no single note or time until you choose a version.
 
+Times use your device's time zone. When the local clock falls on a different date from the activity, Daymark shows that date alongside the time. Editing the clock keeps its local date and leaves the activity on its recorded day.
+
 Search runs offline. Daymark adds only `#journal` to the URL. Leaving Journal or reloading resets the filters.
 
 ## Appearance and layout

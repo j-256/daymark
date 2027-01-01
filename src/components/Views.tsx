@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, History, Plus, StickyNote } from "lucide-react";
 import { useState } from "react";
+import { activityTime } from "../client/entry-time";
 import {
   completionsByTracker,
   dayDistance,
@@ -196,7 +197,7 @@ export function Today({
                       : label}
                     {row.tracker.schedule === "interval" && ` / ${intervalLabel(next, today)}`}
                     {state === "confirmed" && value?.occurredAt
-                      ? ` / ${new Date(value.occurredAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                      ? ` / ${activityTime(value.occurredAt, recordDay)}`
                       : ""}
                   </span>
                 </button>

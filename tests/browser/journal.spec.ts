@@ -274,3 +274,27 @@ test("preserves competing edits to one extra occurrence across open tabs", async
   await expect(other.locator(".journal-entry")).toHaveText(/Hill loop/);
   await expect(other.locator(".journal-entry")).toHaveAttribute("data-state", "confirmed");
 });
+
+test("keeps the local clock date when correcting a slot and an extra after travel", async ({
+  page,
+}) => {
+  const late = operation([], "entry", "walk/2024-02-27/am", {
+    state: "confirmed",
+    note: "Before travel",
+    occurredAt: "2024-02-28T09:20:00.000Z",
+  });
+  await openJournal(page, [walk, late, extra]);
+  const dialog = page.getByRole("dialog");
+  for (const [label, clock, instant] of [
+    ["Morning", "01:30", "2024-02-28T09:30:00.000Z"],
+    ["Extra occurrence", "17:22", "2024-02-29T01:22:00.000Z"],
+  ]) {
+    const row = page.locator(".journal-entry").filter({ hasText: label });
+    await expect(row.locator("time")).toContainText("2024-02-28");
+    await row.getByRole("button").click();
+    await expect(dialog).toContainText("2024-02-28");
+    await dialog.getByLabel("Time (optional)").fill(clock);
+    await dialog.getByRole("button", { name: "Save entry" }).click();
+    await expect(row.locator("time")).toHaveAttribute("datetime", instant);
+  }
+});

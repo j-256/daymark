@@ -1,5 +1,6 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { activityTime } from "../client/entry-time";
 import {
   buildJournal,
   JOURNAL_KINDS,
@@ -32,7 +33,6 @@ const dayFormat = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
   timeZone: "UTC",
 });
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 const monthName = (month: string) => monthFormat.format(new Date(`${month}-01`));
 const dayName = (day: string) => dayFormat.format(new Date(day));
 const entryCount = (count: number) => `${count} ${count === 1 ? "entry" : "entries"}`;
@@ -198,7 +198,7 @@ function JournalRow({
           <StatusIcon state={item.state} />
         </span>
         {item.occurredAt && (
-          <time dateTime={item.occurredAt}>{timeFormat.format(new Date(item.occurredAt))}</time>
+          <time dateTime={item.occurredAt}>{activityTime(item.occurredAt, item.day)}</time>
         )}
       </div>
       {canOpen && (

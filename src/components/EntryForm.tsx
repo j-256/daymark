@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
 import { message } from "../client/api";
-import { localInstants, savedInstant, type TimeChoice } from "../client/entry-time";
+import {
+  activityTime,
+  clockDay,
+  localInstants,
+  savedInstant,
+  type TimeChoice,
+} from "../client/entry-time";
 import { consumptionFor, formatQuantity } from "../client/inventory";
 import type { Daymark } from "../client/useDaymark";
 import {
@@ -50,9 +56,11 @@ export function EntryForm({
   );
   const [timeChanged, setTimeChanged] = useState(false);
   const [timeChoice, setTimeChoice] = useState<TimeChoice>("earlier");
+  const original = creatingExtra ? null : selection.value.occurredAt;
+  const timeDay = clockDay(original, day);
   let ambiguous = false;
   try {
-    ambiguous = (timeChanged || creatingExtra) && localInstants(day, time).length > 1;
+    ambiguous = (timeChanged || creatingExtra) && localInstants(timeDay, time).length > 1;
   } catch {}
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -104,7 +112,7 @@ export function EntryForm({
             setBusy(true);
             try {
               const occurredAt = savedInstant(
-                selection.value.occurredAt,
+                original,
                 timeChanged || creatingExtra,
                 day,
                 time,
@@ -187,6 +195,12 @@ export function EntryForm({
               }}
             />
           </label>
+          {timeDay !== day && (
+            <p className="hint">
+              This time is on {timeDay} in {Intl.DateTimeFormat().resolvedOptions().timeZone}. The
+              activity stays on {day}.
+            </p>
+          )}
           {ambiguous && (
             <label>
               Repeated local time
@@ -242,12 +256,7 @@ export function EntryForm({
             return (
               <div key={record.key} className="occurrence">
                 <p>
-                  {value.occurredAt
-                    ? new Date(value.occurredAt).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : "Time not recorded"}
+                  {value.occurredAt ? activityTime(value.occurredAt, day) : "Time not recorded"}
                 </p>
                 {value.note && <p>{value.note}</p>}
                 <button
