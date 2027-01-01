@@ -63,7 +63,7 @@ The calendar starts at the latest matching month. On a short screen, choose **Ca
 
 Choose **Show full day** beside a match to bring in other entries from that date. The original results carry a **Match** label. **Matches only** returns to the filtered list. Use **Show older entries** to read further back. The calendar and search cover the whole history even before you load more rows.
 
-Use **Edit** to correct a slot or the time and notes on an extra occurrence. Editing an extra keeps its recorded day and original stock use. **Review** opens the selected conflict. A disputed entry shows no single note or time until you choose a version.
+Use **Edit** to correct a slot or the time and notes on an extra occurrence. Editing an extra keeps its recorded day and original stock use. Choose **Delete extra occurrence** in its editor to remove it and restore the stock. Both logging and deleting an extra offer **Undo**. **Review** opens the selected conflict. A disputed entry shows no single note or time until you choose a version.
 
 Times use your device's time zone. When the local clock falls on a different date from the activity, Daymark shows that date alongside the time. Editing the clock keeps its local date and leaves the activity on its recorded day.
 

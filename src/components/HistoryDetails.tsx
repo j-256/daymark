@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { activityTime } from "../client/entry-time";
 import { extraRecords } from "../client/history";
 import { type Entry, type ExtraEvent, localDay } from "../shared/model";
@@ -6,6 +7,7 @@ import { Sheet, StatusIcon } from "./ui";
 import { entryRecord, type Records, selectionFor, statusFor, type TrackerRow } from "./Views";
 
 export function HistoryDetails({
+  notice,
   trackerId,
   rows,
   records,
@@ -15,6 +17,7 @@ export function HistoryDetails({
   review,
   close,
 }: {
+  notice: ReactNode;
   trackerId: string;
   rows: TrackerRow[];
   records: Records;
@@ -136,6 +139,7 @@ export function HistoryDetails({
           </div>
         )}
       </section>
+      {notice}
     </Sheet>
   );
 }

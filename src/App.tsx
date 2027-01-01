@@ -57,6 +57,7 @@ import {
 } from "./shared/model";
 
 interface Toast {
+  source?: EntrySelection;
   text: string;
   undo?: () => Promise<void>;
 }
@@ -331,6 +332,22 @@ export function App() {
   const recentRow = rows.find(
     (row) => row.trackerId === recent?.trackerId && row.slot.id === recent.slotId,
   );
+  const notice = toast && daymark.store && (
+    <div className="toast" role="status">
+      <span>{toast.text}</span>
+      {toast.undo && (
+        <button
+          type="button"
+          onClick={() => {
+            setToast(null);
+            void toast.undo?.().catch((e) => setToast({ text: message(e), source: toast.source }));
+          }}
+        >
+          Undo
+        </button>
+      )}
+    </div>
+  );
   const common = { rows, records, busy, mark, edit: editEntry, review: () => setReview(true) };
   return (
     <div className="app">
@@ -564,22 +581,7 @@ export function App() {
           </nav>
         </>
       )}
-      {toast && daymark.store && (
-        <div className="toast" role="status">
-          <span>{toast.text}</span>
-          {toast.undo && (
-            <button
-              type="button"
-              onClick={() => {
-                setToast(null);
-                void toast.undo?.().catch((e) => notify(message(e)));
-              }}
-            >
-              Undo
-            </button>
-          )}
-        </div>
-      )}
+      {!history && !entryEdit && notice}
       {trackerEdit && (
         <TrackerForm
           daymark={daymark}
@@ -608,6 +610,7 @@ export function App() {
       )}
       {history && !entryEdit && !review && (
         <HistoryDetails
+          notice={toast?.source?.trackerId === history.trackerId && notice}
           trackerId={history.trackerId}
           rows={historyRows.filter((row) => row.trackerId === history.trackerId)}
           records={records}
@@ -620,10 +623,11 @@ export function App() {
       )}
       {entryEdit && (
         <EntryForm
+          notice={toast?.source === entryEdit && notice}
           daymark={daymark}
           selection={entryEdit}
           close={() => setEntryEdit(null)}
-          notify={notify}
+          notify={(text, undo) => setToast({ text, undo, source: entryEdit })}
         />
       )}
       {review && (

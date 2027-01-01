@@ -192,7 +192,7 @@ export function HistoryAction({
       tracker,
       slot: tracker.slots[0],
       day,
-      eventKey: item.key,
+      event: { key: item.key, value: event },
       parents: record.heads.map((head) => head.id),
       value: {
         state: "confirmed",

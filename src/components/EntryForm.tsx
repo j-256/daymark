@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { message } from "../client/api";
 import {
   activityTime,
@@ -29,26 +29,28 @@ export interface EntrySelection {
   value: Entry;
   parents: string[];
   extra?: boolean;
-  eventKey?: string;
+  event?: { key: string; value: ExtraEvent };
   manageExtras?: boolean;
 }
 export function EntryForm({
+  notice,
   selection,
   daymark,
   close,
   notify,
 }: {
+  notice: ReactNode;
   selection: EntrySelection;
   daymark: Daymark;
   close: () => void;
-  notify: (text: string) => void;
+  notify: (text: string, undo?: () => Promise<void>) => void;
 }) {
   const [state, setState] = useState<Status>(selection.value.state);
   const [day, setDay] = useState(selection.day);
-  const extraOnly = Boolean(selection.extra || selection.manageExtras || selection.eventKey);
+  const extraOnly = Boolean(selection.extra || selection.manageExtras || selection.event);
   const [addExtra, setAddExtra] = useState(false);
   const extra = extraOnly || addExtra;
-  const creatingExtra = extra && !selection.eventKey;
+  const creatingExtra = extra && !selection.event;
   const [time, setTime] = useState(
     selection.value.occurredAt
       ? new Date(selection.value.occurredAt).toTimeString().slice(0, 5)
@@ -85,6 +87,21 @@ export function EntryForm({
       value.day === day
     );
   });
+  const deleteExtra = async (key: string, value: ExtraEvent, parents: string[]) => {
+    setBusy(true);
+    setError("");
+    try {
+      const removed = await daymark.save("event", key, { ...value, deleted: true }, parents);
+      notify("Extra occurrence deleted", async () => {
+        await daymark.save("event", key, value, [removed.id]);
+      });
+      if (selection.event) close();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Sheet
       title={
@@ -127,12 +144,17 @@ export function EntryForm({
                   deleted: false,
                   ...(inventory ? { inventory } : {}),
                 };
-                await daymark.save(
+                const saved = await daymark.save(
                   "event",
-                  selection.eventKey ?? crypto.randomUUID(),
+                  selection.event?.key ?? crypto.randomUUID(),
                   value,
-                  selection.eventKey ? selection.parents : [],
+                  selection.event ? selection.parents : [],
                 );
+                if (creatingExtra) {
+                  notify("Extra occurrence logged", async () => {
+                    await daymark.save("event", saved.key, { ...value, deleted: true }, [saved.id]);
+                  });
+                }
               } else {
                 const key = entryKey(selection.trackerId, day, selection.slot.id);
                 await daymark.save(
@@ -147,7 +169,7 @@ export function EntryForm({
                   selection.parents,
                 );
               }
-              notify(creatingExtra ? "Extra occurrence logged" : "Entry saved");
+              if (!creatingExtra) notify("Entry saved");
               close();
             } catch (e) {
               setError(message(e));
@@ -245,9 +267,22 @@ export function EntryForm({
           <button className="primary" type="submit" disabled={busy}>
             {busy ? "Saving..." : creatingExtra ? "Log occurrence" : "Save entry"}
           </button>
+          {selection.event && (
+            <button
+              className="text-button delete-button"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                const event = selection.event;
+                if (event) void deleteExtra(event.key, event.value, selection.parents);
+              }}
+            >
+              Delete extra occurrence
+            </button>
+          )}
         </form>
       )}
-      {!selection.eventKey && (selection.manageExtras || occurrences.length > 0) && (
+      {!selection.event && (selection.manageExtras || occurrences.length > 0) && (
         <section className="settings-section" aria-label="Extra occurrences">
           <h3>Extra occurrences</h3>
           {!occurrences.length && <p className="hint">No extra logs for this date.</p>}
@@ -264,22 +299,13 @@ export function EntryForm({
                   className="text-button"
                   aria-label="Delete extra occurrence"
                   disabled={busy || record.conflict}
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      await daymark.save(
-                        "event",
-                        record.key,
-                        { ...value, deleted: true },
-                        record.heads.map((op) => op.id),
-                      );
-                      notify("Extra occurrence deleted");
-                    } catch (e) {
-                      setError(message(e));
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
+                  onClick={() =>
+                    void deleteExtra(
+                      record.key,
+                      value,
+                      record.heads.map((op) => op.id),
+                    )
+                  }
                 >
                   Delete
                 </button>
@@ -288,6 +314,7 @@ export function EntryForm({
           })}
         </section>
       )}
+      {notice}
     </Sheet>
   );
 }
